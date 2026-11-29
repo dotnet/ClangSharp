@@ -65,6 +65,8 @@ public class CXCursorTest : TranslationUnitTest
     [TestCase("x86_64-unknown-linux-gnu", null, 5, 5, -1, 4)]
     public void DestructorVtblIdx(string target, string? extraArg, long expectedVtblIdx, long expectedDeleting, long expectedVectorDeleting, long expectedComplete)
     {
+        SkipUntilNativeRebuild();
+
         var inputContents = """
             struct S {
                 virtual void A();

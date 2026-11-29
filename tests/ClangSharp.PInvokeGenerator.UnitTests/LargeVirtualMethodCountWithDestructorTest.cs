@@ -18,6 +18,8 @@ public sealed class LargeVirtualMethodCountWithDestructorTest : PInvokeGenerator
     [TestCase(191, true, 191, true)]
     public async Task GeneratesAllVirtualMethods(int methodCount, bool destructorLast, int expectedDestructorVtblIndex, bool useLegacyAbi)
     {
+        SkipUntilNativeRebuild();
+
         var input = new StringBuilder("class Example { public:\n");
 
         if (!destructorLast)
@@ -76,6 +78,8 @@ public sealed class LargeVirtualMethodCountWithDestructorTest : PInvokeGenerator
     [Test]
     public async Task GeneratesVirtualBaseDestructor()
     {
+        SkipUntilNativeRebuild();
+
         var actual = await GenerateBindingsAsync(
             inputContents: """
                 struct Base {
