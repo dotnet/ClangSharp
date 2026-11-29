@@ -62,4 +62,9 @@ public abstract class TranslationUnitTest
 
         return TranslationUnit.GetOrCreate(translationUnit);
     }
+
+    // The pinned libClangSharp 23.1.5.0 prebuilt predates the native virtual destructor vtable index fix.
+    // Skip the tests depending on it until the managed pin moves to the rebuilt 23.1.5.1 package.
+    protected static void SkipUntilNativeRebuild()
+        => Assert.Ignore("The pinned libClangSharp 23.1.5.0 prebuilt predates the virtual destructor vtable index fix. Remove this guard once the managed pin moves to 23.1.5.1.");
 }
