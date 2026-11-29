@@ -94,6 +94,11 @@ bool isStmtOrExpr(CXCursorKind kind) {
     return clang_isStatement(kind) || clang_isExpression(kind);
 }
 
+CXXDtorType getMicrosoftVftableDtorType(const ASTContext& context)
+{
+    return context.getTargetInfo().emitVectorDeletingDtors(context.getLangOpts()) ? Dtor_VectorDeleting : Dtor_Deleting;
+}
+
 int64_t getVtblIdx(const GlobalDecl& d)
 {
     const CXXMethodDecl* CMD = static_cast<const CXXMethodDecl*>(d.getDecl());
@@ -109,45 +114,23 @@ int64_t getVtblIdx(const GlobalDecl& d)
         VTableContextBase* VTC = CMD->getASTContext().getVTableContext();
 
         if (MicrosoftVTableContext* MSVTC = dyn_cast<MicrosoftVTableContext>(VTC)) {
-            GlobalDecl method = d;
-
-            if (const CXXDestructorDecl* DD = dyn_cast<CXXDestructorDecl>(CMD)) {
-                ASTContext& context = CMD->getASTContext();
-                CXXDtorType dtorType = context.getTargetInfo().emitVectorDeletingDtors(context.getLangOpts()) ? Dtor_VectorDeleting : Dtor_Deleting;
-                method = GlobalDecl(DD, dtorType);
+            // The Microsoft vftable records a destructor under exactly one variant (vector deleting by
+            // default since Clang 22, scalar deleting for -fclang-abi-compat=21 or lower); any other
+            // variant has no slot and would hit the missing-entry path described above.
+            if (isa<CXXDestructorDecl>(CMD) && (d.getDtorType() != getMicrosoftVftableDtorType(CMD->getASTContext()))) {
+                return -1;
             }
 
-            MethodVFTableLocation ML = MSVTC->getMethodVFTableLocation(method);
-
-            // Recover the destructor slot from the layout, counting only function-pointer
-            // components so the count stays in the same space as MethodVFTableLocation::Index.
-            if (const CXXDestructorDecl* DD = dyn_cast<CXXDestructorDecl>(CMD)) {
-                const VTableLayout& layout = MSVTC->getVFTableLayout(RD, ML.VFPtrOffset);
-                int64_t slot = 0;
-
-                for (const VTableComponent& component : layout.vtable_components()) {
-                    switch (component.getKind()) {
-                    case VTableComponent::CK_DeletingDtorPointer:
-                        if (component.getDestructorDecl()->getCanonicalDecl() == DD->getCanonicalDecl()) {
-                            return slot;
-                        }
-                        slot++;
-                        break;
-                    case VTableComponent::CK_FunctionPointer:
-                    case VTableComponent::CK_UnusedFunctionPointer:
-                    case VTableComponent::CK_CompleteDtorPointer:
-                        slot++;
-                        break;
-                    default:
-                        break;
-                    }
-                }
-            }
-
+            MethodVFTableLocation ML = MSVTC->getMethodVFTableLocation(d);
             return ML.Index;
         }
 
         if (ItaniumVTableContext* IVTC = dyn_cast<ItaniumVTableContext>(VTC)) {
+            // The Itanium vtable has slots for only the complete and deleting destructor variants.
+            if (isa<CXXDestructorDecl>(CMD) && (d.getDtorType() != Dtor_Complete) && (d.getDtorType() != Dtor_Deleting)) {
+                return -1;
+            }
+
             return IVTC->getMethodVTableIndex(d);
         }
     }
@@ -6468,12 +6451,13 @@ int64_t clangsharp_Cursor_getVtblIdx(CXCursor C) {
         const Decl* D = getCursorDecl(C);
 
         if (const CXXMethodDecl* CMD = dyn_cast<CXXMethodDecl>(D)) {
-            int64_t dtorIdx = clangsharp_Cursor_getDtorVtblIdx(C, Deleting); // will test if CMD is a dtor
-            if (dtorIdx != -1) { // yes, it is a dtor
-                return dtorIdx;
+            if (const CXXDestructorDecl* DD = dyn_cast<CXXDestructorDecl>(CMD)) {
+                // Report the slot of the destructor variant the vtable actually references.
+                const ASTContext& context = DD->getASTContext();
+                CXXDtorType dtorType = context.getTargetInfo().getCXXABI().isMicrosoft() ? getMicrosoftVftableDtorType(context) : Dtor_Deleting;
+                return getVtblIdx(GlobalDecl(DD, dtorType));
             }
 
-            // no, it is a regular method
             return getVtblIdx(CMD);
         }
     }

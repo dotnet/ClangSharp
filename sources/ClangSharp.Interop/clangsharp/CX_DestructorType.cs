@@ -9,4 +9,5 @@ public enum CX_DestructorType
     Complete = 1,
     Base = 2,
     Comdat = 3,
+    VectorDeleting = 5,
 }
