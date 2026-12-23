@@ -7,24 +7,27 @@ namespace ClangSharp.Test
     public partial struct MyUnion
     {
         [FieldOffset(0)]
-        public double r;
+        public unsafe double r;
 
         [FieldOffset(0)]
-        public double g;
+        public unsafe double g;
 
         [FieldOffset(0)]
-        public double b;
+        public unsafe double b;
 
         [FieldOffset(0)]
         [NativeTypeName("__AnonymousRecord_ClangUnsavedFile_L7_C5")]
-        public _Anonymous_e__Union Anonymous;
+        public unsafe _Anonymous_e__Union Anonymous;
 
         [UnscopedRef]
-        public ref double a
+        public unsafe ref double a
         {
             get
             {
-                return ref Anonymous.a;
+                unsafe
+                {
+                    return ref Anonymous.a;
+                }
             }
         }
 
@@ -32,7 +35,7 @@ namespace ClangSharp.Test
         public partial struct _Anonymous_e__Union
         {
             [FieldOffset(0)]
-            public double a;
+            public unsafe double a;
         }
     }
 }

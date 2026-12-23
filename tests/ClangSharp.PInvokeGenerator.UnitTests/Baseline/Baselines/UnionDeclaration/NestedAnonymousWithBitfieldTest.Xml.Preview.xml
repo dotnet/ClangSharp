@@ -2,28 +2,28 @@
 <bindings>
   <namespace name="ClangSharp.Test">
     <struct name="MyUnion" access="public" layout="Explicit">
-      <field name="x" access="public" offset="0">
+      <field name="x" access="public" unsafe="true" offset="0">
         <type>int</type>
       </field>
-      <field name="y" access="public" offset="0">
+      <field name="y" access="public" unsafe="true" offset="0">
         <type>int</type>
       </field>
-      <field name="Anonymous" access="public" offset="0">
+      <field name="Anonymous" access="public" unsafe="true" offset="0">
         <type native="__AnonymousRecord_ClangUnsavedFile_L6_C5">_Anonymous_e__Union</type>
       </field>
-      <field name="z" access="public">
+      <field name="z" access="public" unsafe="true">
         <type>ref int</type>
         <get>
           <code>return ref Anonymous.z;</code>
         </get>
       </field>
-      <field name="w" access="public">
+      <field name="w" access="public" unsafe="true">
         <type>ref int</type>
         <get>
           <code>return ref Anonymous.Anonymous1.w;</code>
         </get>
       </field>
-      <field name="o0_b0_16" access="public">
+      <field name="o0_b0_16" access="public" unsafe="true">
         <type>int</type>
         <get>
           <code>return Anonymous.Anonymous1.o0_b0_16;</code>
@@ -32,7 +32,7 @@
           <code>Anonymous.Anonymous1.o0_b0_16 = value;</code>
         </set>
       </field>
-      <field name="o0_b16_4" access="public">
+      <field name="o0_b16_4" access="public" unsafe="true">
         <type>int</type>
         <get>
           <code>return Anonymous.Anonymous1.o0_b16_4;</code>
@@ -42,20 +42,20 @@
         </set>
       </field>
       <struct name="_Anonymous_e__Union" access="public" layout="Explicit">
-        <field name="z" access="public" offset="0">
+        <field name="z" access="public" unsafe="true" offset="0">
           <type>int</type>
         </field>
-        <field name="Anonymous1" access="public" offset="0">
+        <field name="Anonymous1" access="public" unsafe="true" offset="0">
           <type native="__AnonymousRecord_ClangUnsavedFile_L10_C9">_Anonymous1_e__Union</type>
         </field>
         <struct name="_Anonymous1_e__Union" access="public" layout="Explicit">
-          <field name="w" access="public" offset="0">
+          <field name="w" access="public" unsafe="true" offset="0">
             <type>int</type>
           </field>
-          <field name="_bitfield" access="public" offset="0">
+          <field name="_bitfield" access="public" unsafe="true" offset="0">
             <type>int</type>
           </field>
-          <field name="o0_b0_16" access="public">
+          <field name="o0_b0_16" access="public" unsafe="true">
             <type native="int : 16">int</type>
             <get>
               <code>return (<bitfieldName>_bitfield</bitfieldName> &lt;&lt; <remainingBitsMinusBitWidth>16</remainingBitsMinusBitWidth>) &gt;&gt; <currentSizeMinusBitWidth>16</currentSizeMinusBitWidth>;</code>
@@ -65,7 +65,7 @@
                 <bitfieldName>_bitfield</bitfieldName> = (_bitfield &amp; ~0x<bitwidthHexStringBacking>FFFF</bitwidthHexStringBacking>) | (value &amp; 0x<bitwidthHexString>FFFF</bitwidthHexString>);</code>
             </set>
           </field>
-          <field name="o0_b16_4" access="public">
+          <field name="o0_b16_4" access="public" unsafe="true">
             <type native="int : 4">int</type>
             <get>
               <code>return (<bitfieldName>_bitfield</bitfieldName> &lt;&lt; <remainingBitsMinusBitWidth>12</remainingBitsMinusBitWidth>) &gt;&gt; <currentSizeMinusBitWidth>28</currentSizeMinusBitWidth>;</code>

@@ -30,8 +30,7 @@ public static class BaselineConfigExtensions
     public static PInvokeGeneratorConfigurationOptions ToConfigOptions(this BaselineConfig config) => config switch {
         BaselineConfig.Compatible => PInvokeGeneratorConfigurationOptions.GenerateCompatibleCode,
         BaselineConfig.Latest => PInvokeGeneratorConfigurationOptions.GenerateLatestCode,
-        // Existing baselines describe the legacy safety rules. New rules have dedicated tests.
-        BaselineConfig.Preview => PInvokeGeneratorConfigurationOptions.GeneratePreviewCode | PInvokeGeneratorConfigurationOptions.ExcludeUnsafeEvolution,
+        BaselineConfig.Preview => PInvokeGeneratorConfigurationOptions.GeneratePreviewCode,
         _ => PInvokeGeneratorConfigurationOptions.None,
     };
 }

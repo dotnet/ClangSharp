@@ -8,7 +8,7 @@ namespace ClangSharp.Test
     {
         [FieldOffset(0)]
         [NativeTypeName("__AnonymousRecord_ClangUnsavedFile_L3_C5")]
-        public _Anonymous_e__Struct Anonymous;
+        public unsafe _Anonymous_e__Struct Anonymous;
 
         [UnscopedRef]
         public ref int a
@@ -29,9 +29,12 @@ namespace ClangSharp.Test
     {
         public static void MyFunction()
         {
-            MyUnion myUnion = new MyUnion();
+            unsafe
+            {
+                MyUnion myUnion = new MyUnion();
 
-            myUnion.Anonymous.a = 10;
+                myUnion.Anonymous.a = 10;
+            }
         }
     }
 }

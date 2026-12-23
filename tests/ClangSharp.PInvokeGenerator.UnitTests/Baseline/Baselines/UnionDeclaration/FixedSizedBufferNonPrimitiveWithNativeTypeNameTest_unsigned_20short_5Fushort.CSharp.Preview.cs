@@ -8,7 +8,7 @@ namespace ClangSharp.Test
     {
         [FieldOffset(0)]
         [NativeTypeName("unsigned short")]
-        public ushort value;
+        public unsafe ushort value;
     }
 
     [StructLayout(LayoutKind.Explicit)]
@@ -16,7 +16,7 @@ namespace ClangSharp.Test
     {
         [FieldOffset(0)]
         [NativeTypeName("MyUnion[3]")]
-        public _c_e__FixedBuffer c;
+        public unsafe _c_e__FixedBuffer c;
 
         [InlineArray(3)]
         public partial struct _c_e__FixedBuffer
