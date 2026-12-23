@@ -94,6 +94,12 @@ internal partial class XmlOutputBuilder
     public void BeginField(in FieldDesc desc)
     {
         _ = _sb.Append(CultureInfo.InvariantCulture, $"<field name=\"{desc.EscapedName}\" access=\"{desc.AccessSpecifier.AsString()}\"");
+
+        if (desc.UnsafeModifier != PInvokeGeneratorUnsafeModifier.None)
+        {
+            _ = _sb.Append(desc.UnsafeModifier == PInvokeGeneratorUnsafeModifier.Safe ? " safe=\"true\"" : " unsafe=\"true\"");
+        }
+
         if (desc.InheritedFrom is not null)
         {
             _ = _sb.Append(CultureInfo.InvariantCulture, $" inherited=\"{desc.InheritedFrom}\"");
@@ -162,7 +168,11 @@ internal partial class XmlOutputBuilder
             _ = _sb.Append(" readonly=\"true\"");
         }
 
-        if (desc.IsUnsafe)
+        if (desc.UnsafeModifier == PInvokeGeneratorUnsafeModifier.Safe)
+        {
+            _ = _sb.Append(" safe=\"true\"");
+        }
+        else if (desc.IsUnsafe)
         {
             _ = _sb.Append(" unsafe=\"true\"");
         }
@@ -217,7 +227,7 @@ internal partial class XmlOutputBuilder
         // nop, used only in C#
     }
 
-    public void BeginBody(bool isExpressionBody = false)
+    public void BeginBody(bool isExpressionBody = false, bool isPropertyBody = false, bool requiresUnsafe = false)
     {
         // nop, used only by C#
     }
@@ -243,7 +253,7 @@ internal partial class XmlOutputBuilder
 
     public void EndInnerFunctionBody() => _ = _sb.Append("</body>");
 
-    public void EndBody(bool isExpressionBody = false)
+    public void EndBody(bool isExpressionBody = false, bool isPropertyBody = false, bool requiresUnsafe = false)
     {
         // nop, used only by C#
     }
@@ -359,7 +369,7 @@ internal partial class XmlOutputBuilder
         _ = _sb.Append("</code>");
     }
 
-    public void BeginGetter(bool aggressivelyInlined, bool isReadOnly)
+    public void BeginGetter(bool aggressivelyInlined, bool isReadOnly, bool requiresUnsafe = false)
     {
         _ = _sb.Append("<get");
 
@@ -371,9 +381,9 @@ internal partial class XmlOutputBuilder
         _ = _sb.Append('>');
     }
 
-    public void EndGetter() => _ = _sb.Append("</get>");
+    public void EndGetter(bool requiresUnsafe = false) => _ = _sb.Append("</get>");
 
-    public void BeginSetter(bool aggressivelyInlined)
+    public void BeginSetter(bool aggressivelyInlined, bool requiresUnsafe = false)
     {
         _ = _sb.Append("<set");
         if (aggressivelyInlined)
@@ -384,7 +394,7 @@ internal partial class XmlOutputBuilder
         _ = _sb.Append('>');
     }
 
-    public void EndSetter() => _ = _sb.Append("</set>");
+    public void EndSetter(bool requiresUnsafe = false) => _ = _sb.Append("</set>");
 
     public void BeginIndexer(AccessSpecifier accessSpecifier, bool isUnsafe, bool needsUnscopedRef)
     {

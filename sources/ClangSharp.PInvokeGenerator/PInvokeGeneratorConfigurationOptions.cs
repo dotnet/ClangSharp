@@ -102,4 +102,8 @@ public enum PInvokeGeneratorConfigurationOptions : long
     GenerateObjectiveCBindings = 1L << 45,
 
     GenerateNativeAlignmentAttribute = 1L << 46,
+
+    GenerateUnsafeEvolution = 1L << 47,
+
+    ExcludeUnsafeEvolution = 1L << 48,
 }

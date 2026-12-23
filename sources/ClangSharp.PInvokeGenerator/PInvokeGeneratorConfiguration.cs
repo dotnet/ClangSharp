@@ -71,6 +71,7 @@ public sealed class PInvokeGeneratorConfiguration
     private readonly Dictionary<string, string> _withLibraryPaths;
     internal readonly Dictionary<string, string> _withNamespaces;
     private readonly Dictionary<string, (string, PInvokeGeneratorTransparentStructKind)> _withTransparentStructs;
+    internal readonly Dictionary<string, PInvokeGeneratorUnsafeModifier> _withModifiers;
     internal readonly Dictionary<string, string> _withTypes;
     internal readonly Dictionary<string, IReadOnlyList<string>> _withUsings;
     internal readonly Dictionary<string, string> _withPackings;
@@ -147,6 +148,7 @@ public sealed class PInvokeGeneratorConfiguration
         _withLibraryPaths = new Dictionary<string, string>(StringComparer.Ordinal);
         _withNamespaces = new Dictionary<string, string>(StringComparer.Ordinal);
         _withTransparentStructs = new Dictionary<string, (string, PInvokeGeneratorTransparentStructKind)>(StringComparer.Ordinal);
+        _withModifiers = new Dictionary<string, PInvokeGeneratorUnsafeModifier>(QualifiedNameComparer.Default);
         _withTypes = new Dictionary<string, string>(QualifiedNameComparer.Default);
         _withUsings = new Dictionary<string, IReadOnlyList<string>>(QualifiedNameComparer.Default);
         _withPackings = new Dictionary<string, string>(QualifiedNameComparer.Default);
@@ -188,6 +190,16 @@ public sealed class PInvokeGeneratorConfiguration
             // While users shouldn't have passed it in like this, we can simplify
             // our own downstream checks be having preview also opt into "latest".
             options |= PInvokeGeneratorConfigurationOptions.GenerateLatestCode;
+        }
+
+        if ((options & PInvokeGeneratorConfigurationOptions.GenerateUnsafeEvolution) != 0 && (options & PInvokeGeneratorConfigurationOptions.ExcludeUnsafeEvolution) != 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options));
+        }
+
+        if ((options & PInvokeGeneratorConfigurationOptions.GenerateUnsafeEvolution) != 0 && (options & (PInvokeGeneratorConfigurationOptions.GenerateLatestCode | PInvokeGeneratorConfigurationOptions.GeneratePreviewCode)) == 0)
+        {
+            throw new ArgumentException("Unsafe evolution requires latest or preview code generation.", nameof(options));
         }
         _options = options;
 
@@ -361,6 +373,9 @@ public sealed class PInvokeGeneratorConfiguration
     public bool GenerateGuidMember => (_options & PInvokeGeneratorConfigurationOptions.GenerateGuidMember) != 0;
 
     public bool GenerateHelperTypes => (_options & PInvokeGeneratorConfigurationOptions.GenerateHelperTypes) != 0;
+
+    public bool GenerateUnsafeEvolution => (_options & PInvokeGeneratorConfigurationOptions.ExcludeUnsafeEvolution) == 0
+        && (_options & (PInvokeGeneratorConfigurationOptions.GenerateUnsafeEvolution | PInvokeGeneratorConfigurationOptions.GeneratePreviewCode)) != 0;
 
     public bool GenerateLatestCode => (_options & PInvokeGeneratorConfigurationOptions.GenerateLatestCode) != 0;
 
@@ -580,6 +595,32 @@ public sealed class PInvokeGeneratorConfiguration
         {
             AddRange(_traversalNames, value, StringExtensions.NormalizePath);
             AddRange(_traversalNames, value, StringExtensions.NormalizeFullPath);
+        }
+    }
+
+    public IReadOnlyDictionary<string, PInvokeGeneratorUnsafeModifier> WithModifiers
+    {
+        get
+        {
+            return _withModifiers;
+        }
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (value.Count != 0 && !GenerateUnsafeEvolution)
+            {
+                throw new ArgumentException("Modifiers require unsafe evolution generation.", nameof(value));
+            }
+
+            foreach (var (name, modifier) in value)
+            {
+                if (string.IsNullOrWhiteSpace(name) || (modifier != PInvokeGeneratorUnsafeModifier.Safe && modifier != PInvokeGeneratorUnsafeModifier.Unsafe))
+                {
+                    throw new ArgumentException("Expected a declaration name and a supported modifier.", nameof(value));
+                }
+                _withModifiers.Add(name, modifier);
+            }
         }
     }
 
