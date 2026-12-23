@@ -9,7 +9,7 @@ namespace ClangSharp.Test
     public partial struct MyUnion
     {
         [FieldOffset(0)]
-        public int value;
+        public unsafe int value;
     }
 
     public partial struct MyStruct
@@ -58,11 +58,14 @@ namespace ClangSharp.Test
         }
 
         [UnscopedRef]
-        public ref int value2
+        public unsafe ref int value2
         {
             get
             {
-                return ref Anonymous.Anonymous2.value2;
+                unsafe
+                {
+                    return ref Anonymous.Anonymous2.value2;
+                }
             }
         }
 
@@ -136,7 +139,7 @@ namespace ClangSharp.Test
             public partial struct _Anonymous2_e__Union
             {
                 [FieldOffset(0)]
-                public int value2;
+                public unsafe int value2;
             }
 
             [InlineArray(4)]

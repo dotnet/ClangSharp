@@ -33,7 +33,7 @@ public partial class PInvokeGenerator
             var desc = new StructDesc {
                 AccessSpecifier = GetAccessSpecifier(objCProtocolDecl, matchStar: true),
                 EscapedName = escapedName,
-                IsUnsafe = true,
+                IsUnsafe = !_config.GenerateUnsafeEvolution,
                 NativeType = $"@protocol {nativeName}",
                 Location = objCProtocolDecl.Location,
                 IsNested = false,
@@ -124,7 +124,7 @@ public partial class PInvokeGenerator
             var desc = new StructDesc {
                 AccessSpecifier = GetAccessSpecifier(objCInterfaceDecl, matchStar: true),
                 EscapedName = escapedName,
-                IsUnsafe = true,
+                IsUnsafe = !_config.GenerateUnsafeEvolution,
                 NativeType = nativeType.ToString(),
                 NativeInheritance = (_config.GenerateNativeInheritanceAttribute && superClass is not null) ? GetRemappedCursorName(superClass) : null,
                 Location = objCInterfaceDecl.Location,
@@ -199,7 +199,7 @@ public partial class PInvokeGenerator
             var desc = new StructDesc {
                 AccessSpecifier = GetAccessSpecifier(classInterface, matchStar: true),
                 EscapedName = escapedName,
-                IsUnsafe = true,
+                IsUnsafe = !_config.GenerateUnsafeEvolution,
                 NativeType = $"@interface {GetCursorName(classInterface)} ({categoryName})",
                 Location = objCCategoryDecl.Location,
                 IsNested = false,
@@ -285,7 +285,7 @@ public partial class PInvokeGenerator
             }
 
             AddSelector(memberName, nativeSelector);
-            methods.Add(new ObjCMessageMember(memberName, returnTypeName, parameters, isClassMember, method.Handle.IsObjCOptional, involvesAggregate));
+            methods.Add(new ObjCMessageMember(memberName, returnTypeName, parameters, isClassMember, method.Handle.IsObjCOptional, involvesAggregate, GetModifier(method)));
         }
 
         void ProcessProperty(ObjCPropertyDecl property, bool isClassMember)
@@ -308,7 +308,7 @@ public partial class PInvokeGenerator
                 AddSelector(setterField, setterSelector);
             }
 
-            properties.Add(new ObjCPropertyMember(propertyName, typeName, getterField, setterField, isClassMember, property.Handle.IsObjCOptional, involvesAggregate));
+            properties.Add(new ObjCPropertyMember(propertyName, typeName, getterField, setterField, isClassMember, property.Handle.IsObjCOptional, involvesAggregate, GetModifier(property)));
         }
 
         foreach (var method in container.InstanceMethods)
@@ -370,7 +370,8 @@ public partial class PInvokeGenerator
         {
             foreach (var (field, nativeSelector) in selectors)
             {
-                output.WriteIndented($"public static readonly SEL {field} = ObjectiveC.sel_registerName(\"{nativeSelector}\");");
+                var selector = $"ObjectiveC.sel_registerName(\"{nativeSelector}\")";
+                output.WriteIndented($"public static readonly SEL {field} = {FormatObjCExpression(selector)};");
                 output.WriteNewline();
             }
         }
@@ -401,8 +402,23 @@ public partial class PInvokeGenerator
             var msgSend = BuildObjCMsgSend(member.IsClassMember, escapedParentName, member.MemberName, member.ReturnTypeName, member.Parameters);
             var staticModifier = member.IsClassMember ? "static " : "";
 
-            output.WriteIndented($"public {staticModifier}{member.ReturnTypeName} {member.MemberName}({prototype}) => {msgSend};");
-            output.WriteNewline();
+            var modifier = GetObjCModifier(member.UnsafeModifier);
+
+            if (_config.GenerateUnsafeEvolution && member.ReturnTypeName == "void")
+            {
+                output.WriteIndentedLine($"public {staticModifier}{modifier}{member.ReturnTypeName} {member.MemberName}({prototype})");
+                output.WriteBlockStart();
+                output.WriteIndentedLine("unsafe");
+                output.WriteBlockStart();
+                output.WriteIndentedLine($"{msgSend};");
+                output.WriteBlockEnd();
+                output.WriteBlockEnd();
+            }
+            else
+            {
+                output.WriteIndented($"public {staticModifier}{modifier}{member.ReturnTypeName} {member.MemberName}({prototype}) => {FormatObjCExpression(msgSend)};");
+                output.WriteNewline();
+            }
         }
 
         foreach (var property in properties)
@@ -414,22 +430,38 @@ public partial class PInvokeGenerator
             var getter = BuildObjCMsgSend(property.IsClassMember, escapedParentName, property.GetterField, property.TypeName, []);
             var staticModifier = property.IsClassMember ? "static " : "";
 
+            var modifier = GetObjCModifier(property.UnsafeModifier);
+
             if (property.SetterField is null)
             {
-                output.WriteIndented($"public {staticModifier}{property.TypeName} {property.PropertyName} => {getter};");
+                output.WriteIndented($"public {staticModifier}{modifier}{property.TypeName} {property.PropertyName} => {FormatObjCExpression(getter)};");
                 output.WriteNewline();
             }
             else
             {
                 var setter = BuildObjCMsgSend(property.IsClassMember, escapedParentName, property.SetterField, "void", [(property.TypeName, "value")]);
 
-                output.WriteIndentedLine($"public {staticModifier}{property.TypeName} {property.PropertyName}");
+                output.WriteIndentedLine($"public {staticModifier}{modifier}{property.TypeName} {property.PropertyName}");
                 output.WriteBlockStart();
                 {
-                    output.WriteIndented($"get => {getter};");
+                    output.WriteIndented($"get => {FormatObjCExpression(getter)};");
                     output.WriteNewline();
-                    output.WriteIndented($"set => {setter};");
-                    output.WriteNewline();
+
+                    if (_config.GenerateUnsafeEvolution)
+                    {
+                        output.WriteIndentedLine("set");
+                        output.WriteBlockStart();
+                        output.WriteIndentedLine("unsafe");
+                        output.WriteBlockStart();
+                        output.WriteIndentedLine($"{setter};");
+                        output.WriteBlockEnd();
+                        output.WriteBlockEnd();
+                    }
+                    else
+                    {
+                        output.WriteIndented($"set => {setter};");
+                        output.WriteNewline();
+                    }
                 }
                 output.WriteBlockEnd();
             }
@@ -437,6 +469,10 @@ public partial class PInvokeGenerator
 
         _outputBuilder.EndCSharpCode(output);
     }
+
+    private string GetObjCModifier(PInvokeGeneratorUnsafeModifier modifier) => !_config.GenerateUnsafeEvolution ? "" : modifier == PInvokeGeneratorUnsafeModifier.Safe ? "safe " : "unsafe ";
+
+    private string FormatObjCExpression(string expression) => _config.GenerateUnsafeEvolution ? $"unsafe({expression})" : expression;
 
     // Optional protocol members may be unimplemented by a conforming object, so sending the message
     // blindly can trap; flag them so callers know to guard with `respondsToSelector:`.
@@ -505,8 +541,9 @@ public partial class PInvokeGenerator
         return type.CanonicalType.Kind is CXTypeKind.CXType_Record;
     }
 
-    private readonly struct ObjCMessageMember(string memberName, string returnTypeName, List<(string TypeName, string EscapedName)> parameters, bool isClassMember, bool isOptional, bool involvesAggregate)
+    private readonly struct ObjCMessageMember(string memberName, string returnTypeName, List<(string TypeName, string EscapedName)> parameters, bool isClassMember, bool isOptional, bool involvesAggregate, PInvokeGeneratorUnsafeModifier modifier)
     {
+        public PInvokeGeneratorUnsafeModifier UnsafeModifier { get; } = modifier;
         public string MemberName { get; } = memberName;
         public string ReturnTypeName { get; } = returnTypeName;
         public List<(string TypeName, string EscapedName)> Parameters { get; } = parameters;
@@ -515,8 +552,9 @@ public partial class PInvokeGenerator
         public bool InvolvesAggregate { get; } = involvesAggregate;
     }
 
-    private readonly struct ObjCPropertyMember(string propertyName, string typeName, string getterField, string? setterField, bool isClassMember, bool isOptional, bool involvesAggregate)
+    private readonly struct ObjCPropertyMember(string propertyName, string typeName, string getterField, string? setterField, bool isClassMember, bool isOptional, bool involvesAggregate, PInvokeGeneratorUnsafeModifier modifier)
     {
+        public PInvokeGeneratorUnsafeModifier UnsafeModifier { get; } = modifier;
         public string PropertyName { get; } = propertyName;
         public string TypeName { get; } = typeName;
         public string GetterField { get; } = getterField;

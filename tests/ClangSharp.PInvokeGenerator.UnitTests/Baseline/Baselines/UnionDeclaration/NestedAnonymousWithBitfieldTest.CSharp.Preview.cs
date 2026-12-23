@@ -7,56 +7,74 @@ namespace ClangSharp.Test
     public partial struct MyUnion
     {
         [FieldOffset(0)]
-        public int x;
+        public unsafe int x;
 
         [FieldOffset(0)]
-        public int y;
+        public unsafe int y;
 
         [FieldOffset(0)]
         [NativeTypeName("__AnonymousRecord_ClangUnsavedFile_L6_C5")]
-        public _Anonymous_e__Union Anonymous;
+        public unsafe _Anonymous_e__Union Anonymous;
 
         [UnscopedRef]
-        public ref int z
+        public unsafe ref int z
         {
             get
             {
-                return ref Anonymous.z;
+                unsafe
+                {
+                    return ref Anonymous.z;
+                }
             }
         }
 
         [UnscopedRef]
-        public ref int w
+        public unsafe ref int w
         {
             get
             {
-                return ref Anonymous.Anonymous1.w;
+                unsafe
+                {
+                    return ref Anonymous.Anonymous1.w;
+                }
             }
         }
 
-        public int o0_b0_16
+        public unsafe int o0_b0_16
         {
             readonly get
             {
-                return Anonymous.Anonymous1.o0_b0_16;
+                unsafe
+                {
+                    return Anonymous.Anonymous1.o0_b0_16;
+                }
             }
 
             set
             {
-                Anonymous.Anonymous1.o0_b0_16 = value;
+                unsafe
+                {
+                    Anonymous.Anonymous1.o0_b0_16 = value;
+                }
             }
         }
 
-        public int o0_b16_4
+        public unsafe int o0_b16_4
         {
             readonly get
             {
-                return Anonymous.Anonymous1.o0_b16_4;
+                unsafe
+                {
+                    return Anonymous.Anonymous1.o0_b16_4;
+                }
             }
 
             set
             {
-                Anonymous.Anonymous1.o0_b16_4 = value;
+                unsafe
+                {
+                    Anonymous.Anonymous1.o0_b16_4 = value;
+                }
             }
         }
 
@@ -64,46 +82,58 @@ namespace ClangSharp.Test
         public partial struct _Anonymous_e__Union
         {
             [FieldOffset(0)]
-            public int z;
+            public unsafe int z;
 
             [FieldOffset(0)]
             [NativeTypeName("__AnonymousRecord_ClangUnsavedFile_L10_C9")]
-            public _Anonymous1_e__Union Anonymous1;
+            public unsafe _Anonymous1_e__Union Anonymous1;
 
             [StructLayout(LayoutKind.Explicit)]
             public partial struct _Anonymous1_e__Union
             {
                 [FieldOffset(0)]
-                public int w;
+                public unsafe int w;
 
                 [FieldOffset(0)]
-                public int _bitfield;
+                public unsafe int _bitfield;
 
                 [NativeTypeName("int : 16")]
-                public int o0_b0_16
+                public unsafe int o0_b0_16
                 {
                     readonly get
                     {
-                        return (_bitfield << 16) >> 16;
+                        unsafe
+                        {
+                            return (_bitfield << 16) >> 16;
+                        }
                     }
 
                     set
                     {
-                        _bitfield = (_bitfield & ~0xFFFF) | (value & 0xFFFF);
+                        unsafe
+                        {
+                            _bitfield = (_bitfield & ~0xFFFF) | (value & 0xFFFF);
+                        }
                     }
                 }
 
                 [NativeTypeName("int : 4")]
-                public int o0_b16_4
+                public unsafe int o0_b16_4
                 {
                     readonly get
                     {
-                        return (_bitfield << 12) >> 28;
+                        unsafe
+                        {
+                            return (_bitfield << 12) >> 28;
+                        }
                     }
 
                     set
                     {
-                        _bitfield = (_bitfield & ~(0xF << 16)) | ((value & 0xF) << 16);
+                        unsafe
+                        {
+                            _bitfield = (_bitfield & ~(0xF << 16)) | ((value & 0xF) << 16);
+                        }
                     }
                 }
             }

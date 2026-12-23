@@ -15,15 +15,18 @@ namespace ClangSharp.Test
         }
     }
 
-    public static unsafe partial class Methods
+    public static partial class Methods
     {
         [DllImport("ClangSharpPInvokeGenerator", CallingConvention = CallingConvention.Cdecl, EntryPoint = "_Z15MyOtherFunctionPv", ExactSpelling = true)]
-        public static extern void MyOtherFunction(void* pData);
+        public static extern unsafe void MyOtherFunction(void* pData);
 
         public static void MyFunction([NativeTypeName("struct MyStruct *")] MyStruct* pStruct)
         {
-            MyOtherFunction(&pStruct->Data);
-            pStruct->Data[15] = 1;
+            unsafe
+            {
+                MyOtherFunction(&pStruct->Data);
+                pStruct->Data[15] = 1;
+            }
         }
     }
 }

@@ -7,7 +7,7 @@ namespace ClangSharp.Test
     public partial struct MyStruct
     {
         [NativeTypeName("size_t[2]")]
-        public _FixedBuffer_e__FixedBuffer FixedBuffer;
+        public unsafe _FixedBuffer_e__FixedBuffer FixedBuffer;
 
         [InlineArray(2)]
         public partial struct _FixedBuffer_e__FixedBuffer

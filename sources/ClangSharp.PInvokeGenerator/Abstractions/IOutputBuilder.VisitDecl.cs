@@ -41,12 +41,12 @@ internal partial interface IOutputBuilder
     void EndFunctionInnerPrototype(in FunctionOrDelegateDesc info);
     void BeginConstructorInitializer(string memberRefName, string memberInitName);
     void EndConstructorInitializer();
-    void BeginBody(bool isExpressionBody = false);
+    void BeginBody(bool isExpressionBody = false, bool isPropertyBody = false, bool requiresUnsafe = false);
     void BeginConstructorInitializers();
     void EndConstructorInitializers();
     void BeginInnerFunctionBody();
     void EndInnerFunctionBody();
-    void EndBody(bool isExpressionBody = false);
+    void EndBody(bool isExpressionBody = false, bool isPropertyBody = false, bool requiresUnsafe = false);
     void EndFunctionOrDelegate(in FunctionOrDelegateDesc info);
 
     void BeginStruct(in StructDesc info);
@@ -63,10 +63,10 @@ internal partial interface IOutputBuilder
     CSharpOutputBuilder BeginCSharpCode();
     void EndCSharpCode(CSharpOutputBuilder output);
 
-    void BeginGetter(bool aggressivelyInlined, bool isReadOnly);
-    void EndGetter();
-    void BeginSetter(bool aggressivelyInlined);
-    void EndSetter();
+    void BeginGetter(bool aggressivelyInlined, bool isReadOnly, bool requiresUnsafe = false);
+    void EndGetter(bool requiresUnsafe = false);
+    void BeginSetter(bool aggressivelyInlined, bool requiresUnsafe = false);
+    void EndSetter(bool requiresUnsafe = false);
 
     void BeginIndexer(AccessSpecifier accessSpecifier, bool isUnsafe, bool needsUnscopedRef);
     void WriteIndexer(string typeName);

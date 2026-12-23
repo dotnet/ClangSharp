@@ -2,12 +2,12 @@
 <bindings>
   <namespace name="ClangSharp.Test">
     <struct name="MyUnion" access="public" layout="Explicit">
-      <field name="value" access="public" offset="0">
+      <field name="value" access="public" unsafe="true" offset="0">
         <type>float</type>
       </field>
     </struct>
     <struct name="MyOtherUnion" access="public" layout="Explicit">
-      <field name="c" access="public" offset="0">
+      <field name="c" access="public" unsafe="true" offset="0">
         <type native="MyBuffer" count="3" fixed="_c_e__FixedBuffer">MyUnion</type>
       </field>
       <struct name="_c_e__FixedBuffer" access="public">

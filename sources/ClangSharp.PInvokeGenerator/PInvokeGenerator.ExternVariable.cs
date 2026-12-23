@@ -72,7 +72,7 @@ public partial class PInvokeGenerator
             Debug.Assert(_outputBuilder is CSharpOutputBuilder);
             var outputBuilder = (CSharpOutputBuilder)_outputBuilder;
 
-            OutputExternVariable(outputBuilder, accessSpecifier.AsString(), typeName, nativeTypeName, escapedName);
+            OutputExternVariable(outputBuilder, accessSpecifier.AsString(), typeName, nativeTypeName, escapedName, GetModifier(varDecl));
         }
         StopUsingOutputBuilder();
 
@@ -83,7 +83,7 @@ public partial class PInvokeGenerator
     // `public int* kMyConstInt;`. The consumer assigns the pointer (typically off their own export
     // resolution); the generator owns no library handle. Const-ness is carried purely by `[NativeTypeName]`
     // since the field is a raw pointer into native storage.
-    private static void OutputExternVariable(CSharpOutputBuilder outputBuilder, string accessSpecifier, string typeName, string nativeTypeName, string escapedName)
+    private static void OutputExternVariable(CSharpOutputBuilder outputBuilder, string accessSpecifier, string typeName, string nativeTypeName, string escapedName, PInvokeGeneratorUnsafeModifier modifier)
     {
         if (!string.IsNullOrEmpty(nativeTypeName) && (nativeTypeName != typeName))
         {
@@ -99,6 +99,11 @@ public partial class PInvokeGenerator
 
         outputBuilder.Write(accessSpecifier);
         outputBuilder.Write(' ');
+
+        if (modifier != PInvokeGeneratorUnsafeModifier.None)
+        {
+            outputBuilder.Write(modifier == PInvokeGeneratorUnsafeModifier.Safe ? "safe " : "unsafe ");
+        }
         outputBuilder.Write(typeName);
         outputBuilder.Write("* ");
         outputBuilder.Write(escapedName);

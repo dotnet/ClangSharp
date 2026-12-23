@@ -8,6 +8,7 @@ namespace ClangSharp.Abstractions;
 internal struct FunctionOrDelegateDesc
 {
     public AccessSpecifier AccessSpecifier { get; set; }
+    public PInvokeGeneratorUnsafeModifier UnsafeModifier { get; set; }
     public string NativeTypeName { get; set; }
     public string EscapedName { get; set; }
     public string EntryPoint { get; set; }
@@ -140,18 +141,7 @@ internal struct FunctionOrDelegateDesc
         }
     }
 
-    public bool IsUnsafe
-    {
-        readonly get
-        {
-            return GetFlag(FunctionOrDelegateFlags.IsUnsafe);
-        }
-
-        set
-        {
-            SetFlag(FunctionOrDelegateFlags.IsUnsafe, value);
-        }
-    }
+    public readonly bool IsUnsafe => UnsafeModifier != PInvokeGeneratorUnsafeModifier.None;
 
     public bool IsCtxCxxRecord
     {

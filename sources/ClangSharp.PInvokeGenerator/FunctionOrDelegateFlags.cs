@@ -12,7 +12,6 @@ internal enum FunctionOrDelegateFlags
     SetLastError = 1 << 4,
     IsCxx = 1 << 5,
     NeedsNewKeyword = 1 << 6,
-    IsUnsafe = 1 << 7,
     IsCtxCxxRecord = 1 << 8,
     IsCxxRecordCtxUnsafe = 1 << 9,
     IsMemberFunction = 1 << 10,

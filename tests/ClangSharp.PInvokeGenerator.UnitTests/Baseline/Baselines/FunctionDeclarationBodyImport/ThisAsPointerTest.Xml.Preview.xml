@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
 <bindings>
   <namespace name="ClangSharp.Test">
-    <struct name="TestInterface_" access="public" unsafe="true">
+    <struct name="TestInterface_" access="public">
       <field name="TestMethod" access="public">
         <type native="int (*)(MyStruct *)">delegate* unmanaged[Cdecl]&lt;MyStruct_*, int&gt;</type>
       </field>
     </struct>
-    <struct name="MyStruct_" access="public" unsafe="true">
+    <struct name="MyStruct_" access="public">
       <field name="functions" access="public">
         <type native="const struct TestInterface_ *">TestInterface_*</type>
       </field>

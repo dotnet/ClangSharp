@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
 <bindings>
   <namespace name="ClangSharp.Test">
-    <struct name="MyStructA" access="public" vtbl="true" unsafe="true">
+    <struct name="MyStructA" access="public" vtbl="true">
       <field name="lpVtbl" access="public">
         <type>void**</type>
       </field>
@@ -12,7 +12,7 @@
         </body>
       </function>
     </struct>
-    <struct name="MyStructB" access="public" native="struct MyStructB : MyStructA" vtbl="true" unsafe="true">
+    <struct name="MyStructB" access="public" native="struct MyStructB : MyStructA" vtbl="true">
       <field name="lpVtbl" access="public">
         <type>void**</type>
       </field>
@@ -24,7 +24,7 @@
       </function>
     </struct>
     <class name="Methods" access="public" static="true">
-      <function name="MyFunction" access="public" static="true" unsafe="true">
+      <function name="MyFunction" access="public" static="true">
         <type>MyStructB*</type>
         <param name="input">
           <type>MyStructA*</type>

@@ -38,6 +38,18 @@ public sealed class ConfigSwitchTests
     }
 
     [Test]
+    public void UnsafeEvolutionSwitchRetainsExplicitChoice()
+    {
+        Assert.That(ApplyOk("generate-unsafe-evolution", "") & GenerateUnsafeEvolution, Is.EqualTo(GenerateUnsafeEvolution));
+        var disabled = ApplyOk("generate-unsafe-evolution", "false", GenerateUnsafeEvolution);
+        Assert.That(disabled & ExcludeUnsafeEvolution, Is.EqualTo(ExcludeUnsafeEvolution));
+        Assert.That(disabled & GenerateUnsafeEvolution, Is.EqualTo(None));
+        var enabled = ApplyOk("generate-unsafe-evolution", "true", disabled);
+        Assert.That(enabled & GenerateUnsafeEvolution, Is.EqualTo(GenerateUnsafeEvolution));
+        Assert.That(enabled & ExcludeUnsafeEvolution, Is.EqualTo(None));
+    }
+
+    [Test]
     public void CodegenFamilyIsMutuallyExclusive()
     {
         var preview = ApplyOk("codegen", "preview", GenerateCompatibleCode);

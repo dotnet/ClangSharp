@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
 <bindings>
   <namespace name="ClangSharp.Test">
-    <struct name="MyStruct" access="public" unsafe="true">
+    <struct name="MyStruct" access="public">
       <field name="value" access="public">
         <type>int</type>
       </field>
-      <function name="operator +=" access="public" unsafe="true">
+      <function name="operator +=" access="public">
         <type>void</type>
         <param name="rhs">
           <type>MyStruct</type>
         </param>
         <code>value += rhs.value;</code>
       </function>
-      <function name="operator *=" access="public" unsafe="true">
+      <function name="operator *=" access="public">
         <type>void</type>
         <param name="scale">
           <type>int</type>
         </param>
         <code>value *= scale;</code>
       </function>
-      <function name="op_DivisionAssignment" access="public" unsafe="true">
+      <function name="op_DivisionAssignment" access="public">
         <type native="MyStruct &amp;">MyStruct*</type>
         <param name="other">
           <type>MyStruct*</type>

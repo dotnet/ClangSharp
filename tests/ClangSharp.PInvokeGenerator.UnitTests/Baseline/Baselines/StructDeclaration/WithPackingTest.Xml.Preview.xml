@@ -2,7 +2,7 @@
 <bindings>
   <namespace name="ClangSharp.Test">
     <struct name="MyStruct" access="public" layout="Sequential" pack="CustomPackValue">
-      <field name="FixedBuffer" access="public">
+      <field name="FixedBuffer" access="public" unsafe="true">
         <type native="size_t[2]" count="2" fixed="_FixedBuffer_e__FixedBuffer">nuint</type>
       </field>
       <struct name="_FixedBuffer_e__FixedBuffer" access="public">
