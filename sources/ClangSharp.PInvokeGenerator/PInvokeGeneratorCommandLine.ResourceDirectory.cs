@@ -11,7 +11,7 @@ using ClangSharp.Interop;
 
 namespace ClangSharp;
 
-internal static partial class Program
+public sealed partial class PInvokeGeneratorCommandLine
 {
     // The Clang major version the tool is built against. The resource directory is versioned by
     // this (lib/clang/<major>) and the builtin headers are only guaranteed to be compatible with a
@@ -23,18 +23,18 @@ internal static partial class Program
     // users don't have to wire it up by hand. Unlike the driver we cannot derive it relative to our
     // own binary -- the headers are not shipped with libClang -- so we probe for an installed and
     // version-matched Clang instead.
-    private static string[] AddResourceDirectory(string[] clangCommandLineArgs, IReadOnlyList<string> additionalArgs)
+    private string[] AddResourceDirectory(string[] clangCommandLineArgs, IReadOnlyList<string> additionalArgs)
     {
         // Only auto-detect on Unix. There, nothing but the compiler provides the freestanding
         // headers (stddef.h, stdarg.h, the intrinsics, ...), so a missing resource dir is fatal.
         // Windows has a fallback: the MSVC/Windows SDK toolchain ships compatible copies, so clang
         // resolves them even without a resource dir. An explicit --resource-directory is still
         // honored on every platform.
-        var detect = (!s_resourceDirectoryDetectionDisabled.IsPresent && !OperatingSystem.IsWindows())
+        var detect = (!_resourceDirectoryDetectionDisabled.IsPresent && !OperatingSystem.IsWindows())
                    ? DetectClangResourceDirectory
                    : (Func<string?>?)null;
 
-        if (TryResolveResourceDirectory(s_resourceDirectory.IsPresent ? s_resourceDirectory.SingleValue : null,
+        if (TryResolveResourceDirectory(_resourceDirectory.IsPresent ? _resourceDirectory.SingleValue : null,
                                         additionalArgs,
                                         detect,
                                         out var resourceDirectory,
@@ -45,7 +45,7 @@ internal static partial class Program
 
         if (warning is not null)
         {
-            Console.Error.WriteLine(warning);
+            _parseDiagnostics.Add(new Diagnostic(DiagnosticLevel.Warning, warning));
         }
 
         return clangCommandLineArgs;
@@ -87,7 +87,7 @@ internal static partial class Program
             return true;
         }
 
-        warning = $"Warning: No Clang resource directory was found; builtin headers such as 'stddef.h' may fail to resolve. " +
+        warning = $"No Clang resource directory was found; builtin headers such as 'stddef.h' may fail to resolve. " +
                   $"Specify one with --resource-directory <dir>, install LLVM/Clang {ClangMajorVersion}, or pass --no-resource-directory-detection to silence this.";
         return false;
     }

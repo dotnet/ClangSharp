@@ -11,7 +11,7 @@ public sealed class ResourceDirectoryTests
     [Test]
     public void ExplicitResourceDirectoryIsHonored()
     {
-        var resolved = Program.TryResolveResourceDirectory("/some/resource-dir", additionalArgs: [], detect: ShouldNotDetect, out var resourceDirectory, out var warning);
+        var resolved = PInvokeGeneratorCommandLine.TryResolveResourceDirectory("/some/resource-dir", additionalArgs: [], detect: ShouldNotDetect, out var resourceDirectory, out var warning);
 
         Assert.That(resolved, Is.True);
         Assert.That(resourceDirectory, Is.EqualTo("/some/resource-dir"));
@@ -21,7 +21,7 @@ public sealed class ResourceDirectoryTests
     [Test]
     public void ExplicitResourceDirectoryWinsOverDetection()
     {
-        var resolved = Program.TryResolveResourceDirectory("/explicit", additionalArgs: [], detect: static () => "/detected", out var resourceDirectory, out var warning);
+        var resolved = PInvokeGeneratorCommandLine.TryResolveResourceDirectory("/explicit", additionalArgs: [], detect: static () => "/detected", out var resourceDirectory, out var warning);
 
         Assert.That(resolved, Is.True);
         Assert.That(resourceDirectory, Is.EqualTo("/explicit"));
@@ -34,7 +34,7 @@ public sealed class ResourceDirectoryTests
     [TestCase("--resource-dir=/x")]
     public void AdditionalResourceDirArgIsRespected(string additionalArg)
     {
-        var resolved = Program.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [additionalArg], detect: ShouldNotDetect, out var resourceDirectory, out var warning);
+        var resolved = PInvokeGeneratorCommandLine.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [additionalArg], detect: ShouldNotDetect, out var resourceDirectory, out var warning);
 
         Assert.That(resolved, Is.False);
         Assert.That(resourceDirectory, Is.Null);
@@ -46,7 +46,7 @@ public sealed class ResourceDirectoryTests
     [Test]
     public void NoDetectorDoesNotProbeOrWarn()
     {
-        var resolved = Program.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [], detect: null, out var resourceDirectory, out var warning);
+        var resolved = PInvokeGeneratorCommandLine.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [], detect: null, out var resourceDirectory, out var warning);
 
         Assert.That(resolved, Is.False);
         Assert.That(resourceDirectory, Is.Null);
@@ -56,7 +56,7 @@ public sealed class ResourceDirectoryTests
     [Test]
     public void DetectedDirectoryIsUsed()
     {
-        var resolved = Program.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [], detect: static () => "/detected", out var resourceDirectory, out var warning);
+        var resolved = PInvokeGeneratorCommandLine.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [], detect: static () => "/detected", out var resourceDirectory, out var warning);
 
         Assert.That(resolved, Is.True);
         Assert.That(resourceDirectory, Is.EqualTo("/detected"));
@@ -66,7 +66,7 @@ public sealed class ResourceDirectoryTests
     [Test]
     public void MissingDirectoryWarnsButDoesNotFail()
     {
-        var resolved = Program.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [], detect: static () => null, out var resourceDirectory, out var warning);
+        var resolved = PInvokeGeneratorCommandLine.TryResolveResourceDirectory(explicitResourceDirectory: null, additionalArgs: [], detect: static () => null, out var resourceDirectory, out var warning);
 
         Assert.That(resolved, Is.False);
         Assert.That(resourceDirectory, Is.Null);
@@ -80,13 +80,13 @@ public sealed class ResourceDirectoryTests
 
         try
         {
-            Assert.That(Program.IsValidResourceDirectory(root), Is.False);
+            Assert.That(PInvokeGeneratorCommandLine.IsValidResourceDirectory(root), Is.False);
 
             _ = Directory.CreateDirectory(Path.Combine(root, "include"));
-            Assert.That(Program.IsValidResourceDirectory(root), Is.False);
+            Assert.That(PInvokeGeneratorCommandLine.IsValidResourceDirectory(root), Is.False);
 
             File.WriteAllText(Path.Combine(root, "include", "stddef.h"), "");
-            Assert.That(Program.IsValidResourceDirectory(root), Is.True);
+            Assert.That(PInvokeGeneratorCommandLine.IsValidResourceDirectory(root), Is.True);
         }
         finally
         {
@@ -102,10 +102,10 @@ public sealed class ResourceDirectoryTests
     {
         var major = ClangSharp.Interop.clang.MajorVersion;
 
-        Assert.That(Program.HasMatchingMajorVersion($"/usr/lib/llvm-{major}/lib/clang/{major}"), Is.True);
-        Assert.That(Program.HasMatchingMajorVersion($"/usr/lib/clang/{major}.0.0"), Is.True);
-        Assert.That(Program.HasMatchingMajorVersion($"/usr/lib/clang/{major - 1}"), Is.False);
-        Assert.That(Program.HasMatchingMajorVersion("/usr/lib/clang/not-a-version"), Is.False);
+        Assert.That(PInvokeGeneratorCommandLine.HasMatchingMajorVersion($"/usr/lib/llvm-{major}/lib/clang/{major}"), Is.True);
+        Assert.That(PInvokeGeneratorCommandLine.HasMatchingMajorVersion($"/usr/lib/clang/{major}.0.0"), Is.True);
+        Assert.That(PInvokeGeneratorCommandLine.HasMatchingMajorVersion($"/usr/lib/clang/{major - 1}"), Is.False);
+        Assert.That(PInvokeGeneratorCommandLine.HasMatchingMajorVersion("/usr/lib/clang/not-a-version"), Is.False);
     }
 
     private static string? ShouldNotDetect()

@@ -10,13 +10,11 @@ public sealed class ConfigSwitchTests
 {
     private static PInvokeGeneratorConfigurationOptions ApplyOk(string configSwitch, string value, PInvokeGeneratorConfigurationOptions start = None)
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        var result = Program.ApplyConfigSwitch(configSwitch, value, start, errorList, warningList);
+        var result = PInvokeGeneratorCommandLine.ApplyConfigSwitch(configSwitch, value, start, diagnostics);
 
-        Assert.That(errorList, Is.Empty);
-        Assert.That(warningList, Is.Empty);
+        Assert.That(diagnostics, Is.Empty);
         return result;
     }
 
@@ -78,108 +76,104 @@ public sealed class ConfigSwitchTests
     [Test]
     public void DeprecatedSwitchWarnsAndMapsToCanonical()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        var result = Program.ApplyConfigSwitch("exclude-com-proxies", "", None, errorList, warningList);
+        var result = PInvokeGeneratorCommandLine.ApplyConfigSwitch("exclude-com-proxies", "", None, diagnostics);
 
-        Assert.That(errorList, Is.Empty);
         Assert.That(result & ExcludeComProxies, Is.EqualTo(ExcludeComProxies));
-        Assert.That(warningList, Has.Count.EqualTo(1));
-        Assert.That(warningList[0], Does.Contain("exclude-com-proxies"));
-        Assert.That(warningList[0], Does.Contain("generate-com-proxies=false"));
+        Assert.That(diagnostics, Has.Count.EqualTo(1));
+        Assert.That(diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Warning));
+        Assert.That(diagnostics[0].Message, Does.Contain("exclude-com-proxies"));
+        Assert.That(diagnostics[0].Message, Does.Contain("generate-com-proxies=false"));
     }
 
     [Test]
     public void DeprecatedFamilySwitchMapsToValuedCanonical()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        var result = Program.ApplyConfigSwitch("multi-file", "", None, errorList, warningList);
+        var result = PInvokeGeneratorCommandLine.ApplyConfigSwitch("multi-file", "", None, diagnostics);
 
-        Assert.That(errorList, Is.Empty);
+        Assert.That(diagnostics, Has.Count.EqualTo(1));
+        Assert.That(diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Warning));
         Assert.That(result & GenerateMultipleFiles, Is.EqualTo(GenerateMultipleFiles));
-        Assert.That(warningList[0], Does.Contain("file=multi"));
+        Assert.That(diagnostics[0].Message, Does.Contain("file=multi"));
     }
 
     [Test]
     public void UnrecognizedSwitchProducesAnError()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        _ = Program.ApplyConfigSwitch("not-a-real-switch", "", None, errorList, warningList);
+        _ = PInvokeGeneratorCommandLine.ApplyConfigSwitch("not-a-real-switch", "", None, diagnostics);
 
-        Assert.That(errorList, Has.Count.EqualTo(1));
-        Assert.That(errorList[0], Does.Contain("not-a-real-switch"));
+        Assert.That(diagnostics, Has.Count.EqualTo(1));
+        Assert.That(diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(diagnostics[0].Message, Does.Contain("not-a-real-switch"));
     }
 
     [Test]
     public void InvalidBooleanValueProducesAnError()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        _ = Program.ApplyConfigSwitch("generate-guid-member", "maybe", None, errorList, warningList);
+        _ = PInvokeGeneratorCommandLine.ApplyConfigSwitch("generate-guid-member", "maybe", None, diagnostics);
 
-        Assert.That(errorList, Has.Count.EqualTo(1));
-        Assert.That(errorList[0], Does.Contain("maybe"));
+        Assert.That(diagnostics, Has.Count.EqualTo(1));
+        Assert.That(diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(diagnostics[0].Message, Does.Contain("maybe"));
     }
 
     [Test]
     public void InvalidFamilyValueProducesAnError()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        _ = Program.ApplyConfigSwitch("codegen", "bogus", None, errorList, warningList);
+        _ = PInvokeGeneratorCommandLine.ApplyConfigSwitch("codegen", "bogus", None, diagnostics);
 
-        Assert.That(errorList, Has.Count.EqualTo(1));
-        Assert.That(errorList[0], Does.Contain("bogus"));
+        Assert.That(diagnostics, Has.Count.EqualTo(1));
+        Assert.That(diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(diagnostics[0].Message, Does.Contain("bogus"));
     }
 
     [Test]
     public void GenerateTestsSwitchRequiresTestOutputLocation()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
         // Without a test output location the switch records an error; with one it just sets the flag.
-        var missing = Program.ApplyFullConfigSwitch("generate-tests-nunit", "", None, testOutputLocation: null, errorList, warningList);
+        var missing = PInvokeGeneratorCommandLine.ApplyFullConfigSwitch("generate-tests-nunit", "", None, testOutputLocation: null, diagnostics);
         Assert.That(missing & GenerateTestsNUnit, Is.EqualTo(GenerateTestsNUnit));
-        Assert.That(errorList, Has.Count.EqualTo(1));
-        Assert.That(errorList[0], Does.Contain("test output"));
+        Assert.That(diagnostics, Has.Count.EqualTo(1));
+        Assert.That(diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(diagnostics[0].Message, Does.Contain("test output"));
 
-        errorList.Clear();
-        var present = Program.ApplyFullConfigSwitch("generate-tests-nunit", "", None, testOutputLocation: "out.cs", errorList, warningList);
+        diagnostics.Clear();
+        var present = PInvokeGeneratorCommandLine.ApplyFullConfigSwitch("generate-tests-nunit", "", None, testOutputLocation: "out.cs", diagnostics);
         Assert.That(present & GenerateTestsNUnit, Is.EqualTo(GenerateTestsNUnit));
-        Assert.That(errorList, Is.Empty);
-        Assert.That(warningList, Is.Empty);
+        Assert.That(diagnostics, Is.Empty);
     }
 
     [Test]
     public void GenerateTestsSwitchesAreMutuallyExclusive()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        _ = Program.ApplyFullConfigSwitch("generate-tests-xunit", "", GenerateTestsNUnit, testOutputLocation: "out.cs", errorList, warningList);
+        _ = PInvokeGeneratorCommandLine.ApplyFullConfigSwitch("generate-tests-xunit", "", GenerateTestsNUnit, testOutputLocation: "out.cs", diagnostics);
 
-        Assert.That(errorList, Has.Count.EqualTo(1));
-        Assert.That(errorList[0], Does.Contain("both NUnit and XUnit"));
+        Assert.That(diagnostics, Has.Count.EqualTo(1));
+        Assert.That(diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(diagnostics[0].Message, Does.Contain("both NUnit and XUnit"));
     }
 
     [Test]
     public void GenerateTestsSwitchClearsWithFalse()
     {
-        var errorList = new List<string>();
-        var warningList = new List<string>();
+        var diagnostics = new List<Diagnostic>();
 
-        var result = Program.ApplyFullConfigSwitch("generate-tests-nunit", "false", GenerateTestsNUnit, testOutputLocation: null, errorList, warningList);
+        var result = PInvokeGeneratorCommandLine.ApplyFullConfigSwitch("generate-tests-nunit", "false", GenerateTestsNUnit, testOutputLocation: null, diagnostics);
 
         Assert.That(result & GenerateTestsNUnit, Is.EqualTo(None));
-        Assert.That(errorList, Is.Empty);
-        Assert.That(warningList, Is.Empty);
+        Assert.That(diagnostics, Is.Empty);
     }
 }
