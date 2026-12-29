@@ -72,16 +72,13 @@ internal sealed class CommandLineParser
     private readonly IReadOnlyList<CommandLineOption> _options;
     private readonly Dictionary<string, CommandLineOption> _optionsByAlias;
     private readonly HashSet<string> _deprecatedAliases;
-    private readonly List<string> _errors;
-    private readonly List<string> _warnings;
+    private readonly List<Diagnostic> _diagnostics = [];
 
     public CommandLineParser(IReadOnlyList<CommandLineOption> options)
     {
         _options = options;
         _optionsByAlias = new Dictionary<string, CommandLineOption>(StringComparer.Ordinal);
         _deprecatedAliases = new HashSet<string>(StringComparer.Ordinal);
-        _errors = [];
-        _warnings = [];
 
         foreach (var option in options)
         {
@@ -98,9 +95,7 @@ internal sealed class CommandLineParser
         }
     }
 
-    public IReadOnlyList<string> Errors => _errors;
-
-    public IReadOnlyList<string> Warnings => _warnings;
+    public IReadOnlyList<Diagnostic> Diagnostics => _diagnostics;
 
     public void Parse(IReadOnlyList<string> args)
     {
@@ -119,14 +114,14 @@ internal sealed class CommandLineParser
 
             if (!TryMatchOption(token, out var option, out var inlineValue, out var matchedAlias))
             {
-                _errors.Add($"Error: Unrecognized command or argument '{token}'.");
+                _diagnostics.Add(new Diagnostic(DiagnosticLevel.Error, $"Unrecognized command or argument '{token}'."));
                 index++;
                 continue;
             }
 
             if (_deprecatedAliases.Contains(matchedAlias))
             {
-                _warnings.Add($"Warning: Option '{matchedAlias}' is deprecated and will be removed in a future release. Use '{option.CanonicalName}' instead.");
+                _diagnostics.Add(new Diagnostic(DiagnosticLevel.Warning, $"Option '{matchedAlias}' is deprecated and will be removed in a future release. Use '{option.CanonicalName}' instead."));
             }
 
             index++;
@@ -136,7 +131,7 @@ internal sealed class CommandLineParser
             {
                 if (inlineValue is not null)
                 {
-                    _errors.Add($"Error: Option '{option.CanonicalName}' does not accept an argument.");
+                    _diagnostics.Add(new Diagnostic(DiagnosticLevel.Error, $"Option '{option.CanonicalName}' does not accept an argument."));
                 }
                 continue;
             }
@@ -163,7 +158,7 @@ internal sealed class CommandLineParser
 
             if (count == 0)
             {
-                _errors.Add($"Error: Required argument missing for option: '{option.CanonicalName}'.");
+                _diagnostics.Add(new Diagnostic(DiagnosticLevel.Error, $"Required argument missing for option: '{option.CanonicalName}'."));
             }
         }
     }
@@ -172,7 +167,7 @@ internal sealed class CommandLineParser
     {
         if ((option.AllowedValues is not null) && !option.AllowedValues.Contains(value, StringComparer.Ordinal))
         {
-            _errors.Add($"Error: Argument '{value}' not recognized for option '{option.CanonicalName}'. Must be one of: {string.Join(", ", option.AllowedValues)}.");
+            _diagnostics.Add(new Diagnostic(DiagnosticLevel.Error, $"Argument '{value}' not recognized for option '{option.CanonicalName}'. Must be one of: {string.Join(", ", option.AllowedValues)}."));
             return;
         }
 
@@ -227,13 +222,13 @@ internal sealed class CommandLineParser
 
         if (depth > MaxResponseFileDepth)
         {
-            _errors.Add($"Error: Response file recursion limit exceeded at '{responseFilePath}'.");
+            _diagnostics.Add(new Diagnostic(DiagnosticLevel.Error, $"Response file recursion limit exceeded at '{responseFilePath}'."));
             return;
         }
 
         if (!File.Exists(responseFilePath))
         {
-            _errors.Add($"Error: Response file not found '{responseFilePath}'.");
+            _diagnostics.Add(new Diagnostic(DiagnosticLevel.Error, $"Response file not found '{responseFilePath}'."));
             return;
         }
 
@@ -245,7 +240,7 @@ internal sealed class CommandLineParser
         }
         catch (IOException ex)
         {
-            _errors.Add($"Error: {ex.Message}");
+            _diagnostics.Add(new Diagnostic(DiagnosticLevel.Error, ex.Message));
             return;
         }
 

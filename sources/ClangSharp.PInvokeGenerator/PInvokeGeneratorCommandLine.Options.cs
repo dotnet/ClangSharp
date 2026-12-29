@@ -2,7 +2,7 @@
 
 namespace ClangSharp;
 
-internal static partial class Program
+public sealed partial class PInvokeGeneratorCommandLine
 {
     private static readonly string[] s_additionalOptionAliases = ["--additional", "-a"];
     private static readonly string[] s_configOptionAliases = ["--config", "-c"];
@@ -68,138 +68,136 @@ internal static partial class Program
     private static readonly string[] s_withoutUsingOptionAliases = ["--without-using"];
     private static readonly string[] s_helpOptionAliases = ["--help", "-?", "-h"];
 
-    private static readonly CommandLineOption s_additionalOption = Multi(s_additionalOptionAliases, "An argument to pass to Clang when parsing the input files.");
-    private static readonly CommandLineOption s_configOption = Multi(s_configOptionAliases, "A configuration option that controls how the bindings are generated. Specify 'help' to see the available options.");
-    private static readonly CommandLineOption s_generateOption = Multi(s_generateOptionAliases, "A feature to generate, e.g. 'aggressive-inlining', 'tests-nunit', or 'generated-code=type'. Append '=false' to opt a feature back out. Specify '--config help' to see the available names.");
-    private static readonly CommandLineOption s_logOption = Multi(s_logOptionAliases, "A diagnostic log to emit during generation: 'exclusions', 'potential-typedef-remappings', or 'visited-files'.");
-    private static readonly CommandLineOption s_defineMacros = Multi(s_defineMacroOptionAliases, "Define <macro> to <value> (or 1 if <value> omitted).");
-    private static readonly CommandLineOption s_excludedNames = Multi(s_excludeOptionAliases, "A declaration name to exclude from binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_files = Multi(s_fileOptionAliases, "A file to parse and generate bindings for.");
-    private static readonly CommandLineOption s_fileDirectory = Single(s_fileDirectionOptionAliases, "The base path for files to parse.");
-    private static readonly CommandLineOption s_headerFile = Single(s_headerOptionAliases, "A file which contains the header to prefix every generated file with.", deprecatedAliases: ["--headerFile"]);
-    private static readonly CommandLineOption s_includedNames = Multi(s_includeOptionAliases, "A declaration name to include in binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_includeDirectories = Multi(s_includeDirectoryOptionAliases, "Add directory to include search path.");
-    private static readonly CommandLineOption s_language = Single(s_languageOptionAliases, "Treat subsequent input files as having type <language>.", defaultValue: "c++", valueName: "c|c++|objective-c|objective-c++", allowedValues: ["c", "c++", "objective-c", "objective-c++"]);
-    private static readonly CommandLineOption s_libraryPath = Single(s_libraryOptionAliases, "The string to use in the DllImport attribute used when generating bindings.", deprecatedAliases: ["--libraryPath"]);
-    private static readonly CommandLineOption s_methodClassName = Single(s_methodClassNameOptionAliases, "The name of the static class that will contain the generated method bindings.", defaultValue: "Methods", deprecatedAliases: ["--methodClassName"]);
-    private static readonly CommandLineOption s_namespaceName = Single(s_namespaceOptionAliases, "The namespace in which to place the generated bindings.");
-    private static readonly CommandLineOption s_nativeTypeNamesToStrip = Multi(s_nativeTypeNamesStripOptionAliases, "The contents to strip from the generated NativeTypeName attributes.", deprecatedAliases: ["--nativeTypeNamesToStrip"]);
-    private static readonly CommandLineOption s_outputMode = Single(s_outputModeOptionAliases, "The mode describing how the information collected from the headers are presented in the resultant bindings.", defaultValue: "CSharp", valueName: "CSharp|Xml");
-    private static readonly CommandLineOption s_outputLocation = Single(s_outputOptionAliases, "The output location to write the generated bindings to.");
-    private static readonly CommandLineOption s_methodPrefixToStrip = Single(s_prefixStripOptionAliases, "The prefix to strip from the generated method bindings.", deprecatedAliases: ["--prefixStrip"]);
-    private static readonly CommandLineOption s_typePrefixToStrip = Single(s_typePrefixStripOptionAliases, "The prefix to strip from the generated enum, struct, and union type bindings (and their enum member names).", deprecatedAliases: ["--typePrefixStrip"]);
-    private static readonly CommandLineOption s_remappedNameValuePairs = Multi(s_remapOptionAliases, "A declaration name to be remapped to another name during binding generation.");
-    private static readonly CommandLineOption s_remappedTypeNameValuePairs = Multi(s_remapTypeOptionAliases, "A type (record or enum) declaration name to be remapped to another name during binding generation. Takes precedence over --remap and is useful when a type and field share a name.");
-    private static readonly CommandLineOption s_remappedFieldNameValuePairs = Multi(s_remapFieldOptionAliases, "A field declaration name to be remapped to another name during binding generation. Takes precedence over --remap and is useful when a type and field share a name.");
-    private static readonly CommandLineOption s_resourceDirectory = Single(s_resourceDirectoryOptionAliases, "The Clang resource directory containing the builtin headers (such as stddef.h). When omitted, an installed and version-matched Clang's resource directory is automatically detected.", valueName: "directory");
-    private static readonly CommandLineOption s_resourceDirectoryDetectionDisabled = Flag(s_resourceDirectoryDetectionOptionAliases, "Disable the automatic detection of the Clang resource directory.");
-    private static readonly CommandLineOption s_std = Single(s_stdOptionAliases, "Language standard to compile for.");
-    private static readonly CommandLineOption s_testOutputLocation = Single(s_testOutputOptionAliases, "The output location to write the generated tests to.");
-    private static readonly CommandLineOption s_traversalNames = Multi(s_traverseOptionAliases, "A file name included either directly or indirectly by -f that should be traversed during binding generation.");
-    private static readonly CommandLineOption s_versionOption = Flag(s_versionOptionAliases, "Prints the current version information for the tool and its native dependencies.");
-    private static readonly CommandLineOption s_withAccessSpecifierNameValuePairs = Multi(s_withAccessSpecifierOptionAliases, "An access specifier to be used with the given qualified or remapped declaration name during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withAttributeNameValuePairs = Multi(s_withAttributeOptionAliases, "An attribute to be added to the given remapped declaration name during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withBaseNameValuePairs = Multi(s_withBaseOptionAliases, "An additional base type the generated type should derive from during binding generation. Applies to structs and COM interface types. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withCallConvNameValuePairs = Multi(s_withCallConvOptionAliases, "A calling convention to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withClassNameValuePairs = Multi(s_withClassOptionAliases, "A class to be used for the given remapped constant or function declaration name during binding generation. Supports a trailing `*` wildcard for prefix matching; an exact match takes precedence.");
-    private static readonly CommandLineOption s_withConditional = Single(s_withConditionalOptionAliases, "A preprocessor symbol used to wrap single-file C# output in a leading '#if <symbol>' and trailing '#endif'. Useful when files can't be conditionally excluded at the project level (e.g. Unity).", valueName: "symbol");
-    private static readonly CommandLineOption s_withConstantFoldedValues = Multi(s_withConstantFoldedValueOptionAliases, "Emit the clang-evaluated constant value for the given declaration instead of translating the written initializer expression. Useful when an initializer references companion declarations that aren't themselves generated. Applies to enum members (matched by the qualified `Enum.Member`, so `Enum.*` folds every member) and to macro or const value declarations. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withEnumMemberStripNameValuePairs = Multi(s_withEnumMemberStripOptionAliases, "How to strip a prefix or suffix from the members of the given remapped enum name during binding generation. Mode is one of `none`, `common-prefix`, `common-suffix`, `type-name`, `prefix:<str>`, or `suffix:<str>`. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withEqualityMembers = Multi(s_withEqualityMembersOptionAliases, "Generate IEquatable<T> with field-wise Equals, GetHashCode, and the == and != operators for the given struct. Opt-in and not valid for every native type; a named struct also opts in the nested and base structs it compares. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withGuidNameValuePairs = Multi(s_withGuidOptionAliases, "A GUID to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withLengthNameValuePairs = Multi(s_withLengthOptionAliases, "A length to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withLibraryPathNameValuePairs = Multi(s_withLibraryPathOptionAliases, "A library path to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.", deprecatedAliases: ["--with-librarypath"]);
-    private static readonly CommandLineOption s_withManualImports = Multi(s_withManualImportOptionAliases, "A remapped function name to be treated as a manual import during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withNamespaceNameValuePairs = Multi(s_withNamespaceOptionAliases, "A namespace to be used for the given remapped declaration name during binding generation. Supports a trailing `*` wildcard for prefix matching; an exact match takes precedence.");
-    private static readonly CommandLineOption s_withPackingNameValuePairs = Multi(s_withPackingOptionAliases, "Overrides the StructLayoutAttribute.Pack property for the given type. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withReadonlys = Multi(s_withReadonlyOptionAliases, "Add the readonly modifier to a given instance method. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withSetLastErrors = Multi(s_withSetLastErrorOptionAliases, "Add the SetLastError=true modifier or SetsSystemLastError attribute to a given DllImport or UnmanagedFunctionPointer. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withSuppressGCTransitions = Multi(s_withSuppressGCTransitionOptionAliases, "Add the SuppressGCTransition calling convention to a given DllImport or UnmanagedFunctionPointer. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withTransparentStructNameValuePairs = Multi(s_withTransparentStructOptionAliases, "A remapped type name to be treated as a transparent wrapper during binding generation. Matched by exact name only.");
-    private static readonly CommandLineOption s_withTypeNameValuePairs = Multi(s_withTypeOptionAliases, "A type to be used for the given enum declaration, macro constant, or struct field (using the qualified `Type.field`) during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withUsingNameValuePairs = Multi(s_withUsingOptionAliases, "A using directive to be included for the given remapped declaration name during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
-    private static readonly CommandLineOption s_withoutAccessSpecifiers = Multi(s_withoutAccessSpecifierOptionAliases, "A declaration name to opt back out of a '--with-access-specifier *' catch-all.");
-    private static readonly CommandLineOption s_withoutAttributes = Multi(s_withoutAttributeOptionAliases, "A declaration name to opt back out of a '--with-attribute *' catch-all.");
-    private static readonly CommandLineOption s_withoutCallConvs = Multi(s_withoutCallConvOptionAliases, "A declaration name to opt back out of a '--with-callconv *' catch-all.");
-    private static readonly CommandLineOption s_withoutConstantFoldedValues = Multi(s_withoutConstantFoldedValueOptionAliases, "A declaration name to opt back out of a '--with-constant-folded-value *' catch-all.");
-    private static readonly CommandLineOption s_withoutEnumMemberStrip = Multi(s_withoutEnumMemberStripOptionAliases, "An enum name to opt back out of a '--with-enum-member-strip *' catch-all.");
-    private static readonly CommandLineOption s_withoutEqualityMembers = Multi(s_withoutEqualityMembersOptionAliases, "A struct name to opt back out of a '--with-equality-members *' catch-all.");
-    private static readonly CommandLineOption s_withoutLibraryPaths = Multi(s_withoutLibraryPathOptionAliases, "A declaration name to opt back out of a '--with-library-path *' catch-all.");
-    private static readonly CommandLineOption s_withoutReadonlys = Multi(s_withoutReadonlyOptionAliases, "A method name to opt back out of a '--with-readonly *' catch-all.");
-    private static readonly CommandLineOption s_withoutSetLastErrors = Multi(s_withoutSetLastErrorOptionAliases, "A declaration name to opt back out of a '--with-setlasterror *' catch-all.");
-    private static readonly CommandLineOption s_withoutSuppressGCTransitions = Multi(s_withoutSuppressGCTransitionOptionAliases, "A declaration name to opt back out of a '--with-suppressgctransition *' catch-all.");
-    private static readonly CommandLineOption s_withoutTypes = Multi(s_withoutTypeOptionAliases, "A declaration name to opt back out of a '--with-type *' catch-all.");
-    private static readonly CommandLineOption s_withoutUsings = Multi(s_withoutUsingOptionAliases, "A declaration name to opt back out of a '--with-using *' catch-all.");
-    private static readonly CommandLineOption s_helpOption = Flag(s_helpOptionAliases, "Show help and usage information");
+    private readonly CommandLineOption _additionalOption = Multi(s_additionalOptionAliases, "An argument to pass to Clang when parsing the input files.");
+    private readonly CommandLineOption _configOption = Multi(s_configOptionAliases, "A configuration option that controls how the bindings are generated. Specify 'help' to see the available options.");
+    private readonly CommandLineOption _generateOption = Multi(s_generateOptionAliases, "A feature to generate, e.g. 'aggressive-inlining', 'tests-nunit', or 'generated-code=type'. Append '=false' to opt a feature back out. Specify '--config help' to see the available names.");
+    private readonly CommandLineOption _logOption = Multi(s_logOptionAliases, "A diagnostic log to emit during generation: 'exclusions', 'potential-typedef-remappings', or 'visited-files'.");
+    private readonly CommandLineOption _defineMacros = Multi(s_defineMacroOptionAliases, "Define <macro> to <value> (or 1 if <value> omitted).");
+    private readonly CommandLineOption _excludedNames = Multi(s_excludeOptionAliases, "A declaration name to exclude from binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _files = Multi(s_fileOptionAliases, "A file to parse and generate bindings for.");
+    private readonly CommandLineOption _fileDirectory = Single(s_fileDirectionOptionAliases, "The base path for files to parse.");
+    private readonly CommandLineOption _headerFile = Single(s_headerOptionAliases, "A file which contains the header to prefix every generated file with.", deprecatedAliases: ["--headerFile"]);
+    private readonly CommandLineOption _includedNames = Multi(s_includeOptionAliases, "A declaration name to include in binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _includeDirectories = Multi(s_includeDirectoryOptionAliases, "Add directory to include search path.");
+    private readonly CommandLineOption _language = Single(s_languageOptionAliases, "Treat subsequent input files as having type <language>.", defaultValue: "c++", valueName: "c|c++|objective-c|objective-c++", allowedValues: ["c", "c++", "objective-c", "objective-c++"]);
+    private readonly CommandLineOption _libraryPath = Single(s_libraryOptionAliases, "The string to use in the DllImport attribute used when generating bindings.", deprecatedAliases: ["--libraryPath"]);
+    private readonly CommandLineOption _methodClassName = Single(s_methodClassNameOptionAliases, "The name of the static class that will contain the generated method bindings.", defaultValue: "Methods", deprecatedAliases: ["--methodClassName"]);
+    private readonly CommandLineOption _namespaceName = Single(s_namespaceOptionAliases, "The namespace in which to place the generated bindings.");
+    private readonly CommandLineOption _nativeTypeNamesToStrip = Multi(s_nativeTypeNamesStripOptionAliases, "The contents to strip from the generated NativeTypeName attributes.", deprecatedAliases: ["--nativeTypeNamesToStrip"]);
+    private readonly CommandLineOption _outputMode = Single(s_outputModeOptionAliases, "The mode describing how the information collected from the headers are presented in the resultant bindings.", defaultValue: "CSharp", valueName: "CSharp|Xml");
+    private readonly CommandLineOption _outputLocation = Single(s_outputOptionAliases, "The output location to write the generated bindings to.");
+    private readonly CommandLineOption _methodPrefixToStrip = Single(s_prefixStripOptionAliases, "The prefix to strip from the generated method bindings.", deprecatedAliases: ["--prefixStrip"]);
+    private readonly CommandLineOption _typePrefixToStrip = Single(s_typePrefixStripOptionAliases, "The prefix to strip from the generated enum, struct, and union type bindings (and their enum member names).", deprecatedAliases: ["--typePrefixStrip"]);
+    private readonly CommandLineOption _remappedNameValuePairs = Multi(s_remapOptionAliases, "A declaration name to be remapped to another name during binding generation.");
+    private readonly CommandLineOption _remappedTypeNameValuePairs = Multi(s_remapTypeOptionAliases, "A type (record or enum) declaration name to be remapped to another name during binding generation. Takes precedence over --remap and is useful when a type and field share a name.");
+    private readonly CommandLineOption _remappedFieldNameValuePairs = Multi(s_remapFieldOptionAliases, "A field declaration name to be remapped to another name during binding generation. Takes precedence over --remap and is useful when a type and field share a name.");
+    private readonly CommandLineOption _resourceDirectory = Single(s_resourceDirectoryOptionAliases, "The Clang resource directory containing the builtin headers (such as stddef.h). When omitted, an installed and version-matched Clang's resource directory is automatically detected.", valueName: "directory");
+    private readonly CommandLineOption _resourceDirectoryDetectionDisabled = Flag(s_resourceDirectoryDetectionOptionAliases, "Disable the automatic detection of the Clang resource directory.");
+    private readonly CommandLineOption _std = Single(s_stdOptionAliases, "Language standard to compile for.");
+    private readonly CommandLineOption _testOutputLocation = Single(s_testOutputOptionAliases, "The output location to write the generated tests to.");
+    private readonly CommandLineOption _traversalNames = Multi(s_traverseOptionAliases, "A file name included either directly or indirectly by -f that should be traversed during binding generation.");
+    private readonly CommandLineOption _versionOption = Flag(s_versionOptionAliases, "Prints the current version information for the tool and its native dependencies.");
+    private readonly CommandLineOption _withAccessSpecifierNameValuePairs = Multi(s_withAccessSpecifierOptionAliases, "An access specifier to be used with the given qualified or remapped declaration name during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withAttributeNameValuePairs = Multi(s_withAttributeOptionAliases, "An attribute to be added to the given remapped declaration name during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withBaseNameValuePairs = Multi(s_withBaseOptionAliases, "An additional base type the generated type should derive from during binding generation. Applies to structs and COM interface types. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withCallConvNameValuePairs = Multi(s_withCallConvOptionAliases, "A calling convention to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withClassNameValuePairs = Multi(s_withClassOptionAliases, "A class to be used for the given remapped constant or function declaration name during binding generation. Supports a trailing `*` wildcard for prefix matching; an exact match takes precedence.");
+    private readonly CommandLineOption _withConditional = Single(s_withConditionalOptionAliases, "A preprocessor symbol used to wrap single-file C# output in a leading '#if <symbol>' and trailing '#endif'. Useful when files can't be conditionally excluded at the project level (e.g. Unity).", valueName: "symbol");
+    private readonly CommandLineOption _withConstantFoldedValues = Multi(s_withConstantFoldedValueOptionAliases, "Emit the clang-evaluated constant value for the given declaration instead of translating the written initializer expression. Useful when an initializer references companion declarations that aren't themselves generated. Applies to enum members (matched by the qualified `Enum.Member`, so `Enum.*` folds every member) and to macro or const value declarations. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withEnumMemberStripNameValuePairs = Multi(s_withEnumMemberStripOptionAliases, "How to strip a prefix or suffix from the members of the given remapped enum name during binding generation. Mode is one of `none`, `common-prefix`, `common-suffix`, `type-name`, `prefix:<str>`, or `suffix:<str>`. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withEqualityMembers = Multi(s_withEqualityMembersOptionAliases, "Generate IEquatable<T> with field-wise Equals, GetHashCode, and the == and != operators for the given struct. Opt-in and not valid for every native type; a named struct also opts in the nested and base structs it compares. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withGuidNameValuePairs = Multi(s_withGuidOptionAliases, "A GUID to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withLengthNameValuePairs = Multi(s_withLengthOptionAliases, "A length to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withLibraryPathNameValuePairs = Multi(s_withLibraryPathOptionAliases, "A library path to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.", deprecatedAliases: ["--with-librarypath"]);
+    private readonly CommandLineOption _withManualImports = Multi(s_withManualImportOptionAliases, "A remapped function name to be treated as a manual import during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withNamespaceNameValuePairs = Multi(s_withNamespaceOptionAliases, "A namespace to be used for the given remapped declaration name during binding generation. Supports a trailing `*` wildcard for prefix matching; an exact match takes precedence.");
+    private readonly CommandLineOption _withPackingNameValuePairs = Multi(s_withPackingOptionAliases, "Overrides the StructLayoutAttribute.Pack property for the given type. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withReadonlys = Multi(s_withReadonlyOptionAliases, "Add the readonly modifier to a given instance method. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withSetLastErrors = Multi(s_withSetLastErrorOptionAliases, "Add the SetLastError=true modifier or SetsSystemLastError attribute to a given DllImport or UnmanagedFunctionPointer. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withSuppressGCTransitions = Multi(s_withSuppressGCTransitionOptionAliases, "Add the SuppressGCTransition calling convention to a given DllImport or UnmanagedFunctionPointer. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withTransparentStructNameValuePairs = Multi(s_withTransparentStructOptionAliases, "A remapped type name to be treated as a transparent wrapper during binding generation. Matched by exact name only.");
+    private readonly CommandLineOption _withTypeNameValuePairs = Multi(s_withTypeOptionAliases, "A type to be used for the given enum declaration, macro constant, or struct field (using the qualified `Type.field`) during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withUsingNameValuePairs = Multi(s_withUsingOptionAliases, "A using directive to be included for the given remapped declaration name during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private readonly CommandLineOption _withoutAccessSpecifiers = Multi(s_withoutAccessSpecifierOptionAliases, "A declaration name to opt back out of a '--with-access-specifier *' catch-all.");
+    private readonly CommandLineOption _withoutAttributes = Multi(s_withoutAttributeOptionAliases, "A declaration name to opt back out of a '--with-attribute *' catch-all.");
+    private readonly CommandLineOption _withoutCallConvs = Multi(s_withoutCallConvOptionAliases, "A declaration name to opt back out of a '--with-callconv *' catch-all.");
+    private readonly CommandLineOption _withoutConstantFoldedValues = Multi(s_withoutConstantFoldedValueOptionAliases, "A declaration name to opt back out of a '--with-constant-folded-value *' catch-all.");
+    private readonly CommandLineOption _withoutEnumMemberStrip = Multi(s_withoutEnumMemberStripOptionAliases, "An enum name to opt back out of a '--with-enum-member-strip *' catch-all.");
+    private readonly CommandLineOption _withoutEqualityMembers = Multi(s_withoutEqualityMembersOptionAliases, "A struct name to opt back out of a '--with-equality-members *' catch-all.");
+    private readonly CommandLineOption _withoutLibraryPaths = Multi(s_withoutLibraryPathOptionAliases, "A declaration name to opt back out of a '--with-library-path *' catch-all.");
+    private readonly CommandLineOption _withoutReadonlys = Multi(s_withoutReadonlyOptionAliases, "A method name to opt back out of a '--with-readonly *' catch-all.");
+    private readonly CommandLineOption _withoutSetLastErrors = Multi(s_withoutSetLastErrorOptionAliases, "A declaration name to opt back out of a '--with-setlasterror *' catch-all.");
+    private readonly CommandLineOption _withoutSuppressGCTransitions = Multi(s_withoutSuppressGCTransitionOptionAliases, "A declaration name to opt back out of a '--with-suppressgctransition *' catch-all.");
+    private readonly CommandLineOption _withoutTypes = Multi(s_withoutTypeOptionAliases, "A declaration name to opt back out of a '--with-type *' catch-all.");
+    private readonly CommandLineOption _withoutUsings = Multi(s_withoutUsingOptionAliases, "A declaration name to opt back out of a '--with-using *' catch-all.");
+    private readonly CommandLineOption _helpOption = Flag(s_helpOptionAliases, "Show help and usage information");
 
-    private static readonly CommandLineOption[] s_options =
+    private CommandLineParser CreateParser() => new(
     [
-        s_additionalOption,
-        s_configOption,
-        s_generateOption,
-        s_logOption,
-        s_defineMacros,
-        s_excludedNames,
-        s_files,
-        s_fileDirectory,
-        s_headerFile,
-        s_includedNames,
-        s_includeDirectories,
-        s_language,
-        s_libraryPath,
-        s_methodClassName,
-        s_namespaceName,
-        s_outputMode,
-        s_outputLocation,
-        s_methodPrefixToStrip,
-        s_typePrefixToStrip,
-        s_nativeTypeNamesToStrip,
-        s_remappedNameValuePairs,
-        s_remappedTypeNameValuePairs,
-        s_remappedFieldNameValuePairs,
-        s_resourceDirectory,
-        s_resourceDirectoryDetectionDisabled,
-        s_std,
-        s_testOutputLocation,
-        s_traversalNames,
-        s_versionOption,
-        s_withAccessSpecifierNameValuePairs,
-        s_withAttributeNameValuePairs,
-        s_withBaseNameValuePairs,
-        s_withCallConvNameValuePairs,
-        s_withClassNameValuePairs,
-        s_withConditional,
-        s_withConstantFoldedValues,
-        s_withEnumMemberStripNameValuePairs,
-        s_withEqualityMembers,
-        s_withGuidNameValuePairs,
-        s_withLengthNameValuePairs,
-        s_withLibraryPathNameValuePairs,
-        s_withManualImports,
-        s_withNamespaceNameValuePairs,
-        s_withPackingNameValuePairs,
-        s_withReadonlys,
-        s_withSetLastErrors,
-        s_withSuppressGCTransitions,
-        s_withTransparentStructNameValuePairs,
-        s_withTypeNameValuePairs,
-        s_withUsingNameValuePairs,
-        s_withoutAccessSpecifiers,
-        s_withoutAttributes,
-        s_withoutCallConvs,
-        s_withoutConstantFoldedValues,
-        s_withoutEnumMemberStrip,
-        s_withoutEqualityMembers,
-        s_withoutLibraryPaths,
-        s_withoutReadonlys,
-        s_withoutSetLastErrors,
-        s_withoutSuppressGCTransitions,
-        s_withoutTypes,
-        s_withoutUsings,
-        s_helpOption,
-    ];
-
-    private static readonly CommandLineParser s_parser = new(s_options);
+        _additionalOption,
+        _configOption,
+        _generateOption,
+        _logOption,
+        _defineMacros,
+        _excludedNames,
+        _files,
+        _fileDirectory,
+        _headerFile,
+        _includedNames,
+        _includeDirectories,
+        _language,
+        _libraryPath,
+        _methodClassName,
+        _namespaceName,
+        _outputMode,
+        _outputLocation,
+        _methodPrefixToStrip,
+        _typePrefixToStrip,
+        _nativeTypeNamesToStrip,
+        _remappedNameValuePairs,
+        _remappedTypeNameValuePairs,
+        _remappedFieldNameValuePairs,
+        _resourceDirectory,
+        _resourceDirectoryDetectionDisabled,
+        _std,
+        _testOutputLocation,
+        _traversalNames,
+        _versionOption,
+        _withAccessSpecifierNameValuePairs,
+        _withAttributeNameValuePairs,
+        _withBaseNameValuePairs,
+        _withCallConvNameValuePairs,
+        _withClassNameValuePairs,
+        _withConditional,
+        _withConstantFoldedValues,
+        _withEnumMemberStripNameValuePairs,
+        _withEqualityMembers,
+        _withGuidNameValuePairs,
+        _withLengthNameValuePairs,
+        _withLibraryPathNameValuePairs,
+        _withManualImports,
+        _withNamespaceNameValuePairs,
+        _withPackingNameValuePairs,
+        _withReadonlys,
+        _withSetLastErrors,
+        _withSuppressGCTransitions,
+        _withTransparentStructNameValuePairs,
+        _withTypeNameValuePairs,
+        _withUsingNameValuePairs,
+        _withoutAccessSpecifiers,
+        _withoutAttributes,
+        _withoutCallConvs,
+        _withoutConstantFoldedValues,
+        _withoutEnumMemberStrip,
+        _withoutEqualityMembers,
+        _withoutLibraryPaths,
+        _withoutReadonlys,
+        _withoutSetLastErrors,
+        _withoutSuppressGCTransitions,
+        _withoutTypes,
+        _withoutUsings,
+        _helpOption,
+    ]);
 
     private static readonly HelpRow[] s_configOptions =
     [

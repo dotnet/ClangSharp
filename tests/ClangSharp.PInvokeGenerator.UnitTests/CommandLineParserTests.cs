@@ -24,11 +24,11 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--methodClassName", "Methods"]);
 
-        Assert.That(parser.Errors, Is.Empty);
         Assert.That(methodClass.SingleValue, Is.EqualTo("Methods"));
-        Assert.That(parser.Warnings, Has.Count.EqualTo(1));
-        Assert.That(parser.Warnings[0], Does.Contain("--methodClassName"));
-        Assert.That(parser.Warnings[0], Does.Contain("--method-class-name"));
+        Assert.That(parser.Diagnostics, Has.Count.EqualTo(1));
+        Assert.That(parser.Diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Warning));
+        Assert.That(parser.Diagnostics[0].Message, Does.Contain("--methodClassName"));
+        Assert.That(parser.Diagnostics[0].Message, Does.Contain("--method-class-name"));
     }
 
     [Test]
@@ -39,8 +39,7 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--method-class-name", "Methods"]);
 
-        Assert.That(parser.Errors, Is.Empty);
-        Assert.That(parser.Warnings, Is.Empty);
+        Assert.That(parser.Diagnostics, Is.Empty);
     }
 
     // Regression test for dotnet/clangsharp#554: a `name=value` token whose value contains
@@ -53,8 +52,8 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--remap", "__arglist=@params string[] args"]);
 
-        Assert.That(parser.Errors, Is.Empty);
-        Assert.That(remap.GetValues(), Is.EqualTo(new[] { "__arglist=@params string[] args" }));
+        Assert.That(parser.Diagnostics, Is.Empty);
+        Assert.That(remap.GetValues(), Is.EqualTo((string[])["__arglist=@params string[] args"]));
     }
 
     [Test]
@@ -65,8 +64,8 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--remap", "A=B", "C=D"]);
 
-        Assert.That(parser.Errors, Is.Empty);
-        Assert.That(remap.GetValues(), Is.EqualTo(new[] { "A=B", "C=D" }));
+        Assert.That(parser.Diagnostics, Is.Empty);
+        Assert.That(remap.GetValues(), Is.EqualTo((string[])["A=B", "C=D"]));
     }
 
     [Test]
@@ -77,8 +76,8 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--remap=Foo=System.String bar"]);
 
-        Assert.That(parser.Errors, Is.Empty);
-        Assert.That(remap.GetValues(), Is.EqualTo(new[] { "Foo=System.String bar" }));
+        Assert.That(parser.Diagnostics, Is.Empty);
+        Assert.That(remap.GetValues(), Is.EqualTo((string[])["Foo=System.String bar"]));
     }
 
     [Test]
@@ -89,8 +88,8 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--remap", "-Foo=Bar"]);
 
-        Assert.That(parser.Errors, Is.Empty);
-        Assert.That(remap.GetValues(), Is.EqualTo(new[] { "-Foo=Bar" }));
+        Assert.That(parser.Diagnostics, Is.Empty);
+        Assert.That(remap.GetValues(), Is.EqualTo((string[])["-Foo=Bar"]));
     }
 
     // A value that happens to start with a known short alias prefix (e.g. `-m64` after
@@ -104,8 +103,8 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--additional", "-m64"]);
 
-        Assert.That(parser.Errors, Is.Empty);
-        Assert.That(additional.GetValues(), Is.EqualTo(new[] { "-m64" }));
+        Assert.That(parser.Diagnostics, Is.Empty);
+        Assert.That(additional.GetValues(), Is.EqualTo((string[])["-m64"]));
         Assert.That(methodClass.IsPresent, Is.False);
     }
 
@@ -118,9 +117,9 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--output", "out.cs", "--remap", "A=B"]);
 
-        Assert.That(parser.Errors, Is.Empty);
+        Assert.That(parser.Diagnostics, Is.Empty);
         Assert.That(output.SingleValue, Is.EqualTo("out.cs"));
-        Assert.That(remap.GetValues(), Is.EqualTo(new[] { "A=B" }));
+        Assert.That(remap.GetValues(), Is.EqualTo((string[])["A=B"]));
     }
 
     [Test]
@@ -132,9 +131,9 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--version", "--remap", "A=B"]);
 
-        Assert.That(parser.Errors, Is.Empty);
+        Assert.That(parser.Diagnostics, Is.Empty);
         Assert.That(version.IsPresent, Is.True);
-        Assert.That(remap.GetValues(), Is.EqualTo(new[] { "A=B" }));
+        Assert.That(remap.GetValues(), Is.EqualTo((string[])["A=B"]));
     }
 
     [Test]
@@ -145,8 +144,9 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--unknown"]);
 
-        Assert.That(parser.Errors, Has.Count.EqualTo(1));
-        Assert.That(parser.Errors[0], Does.Contain("--unknown"));
+        Assert.That(parser.Diagnostics, Has.Count.EqualTo(1));
+        Assert.That(parser.Diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(parser.Diagnostics[0].Message, Does.Contain("--unknown"));
     }
 
     [Test]
@@ -157,8 +157,9 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["--language", "rust"]);
 
-        Assert.That(parser.Errors, Has.Count.EqualTo(1));
-        Assert.That(parser.Errors[0], Does.Contain("rust"));
+        Assert.That(parser.Diagnostics, Has.Count.EqualTo(1));
+        Assert.That(parser.Diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(parser.Diagnostics[0].Message, Does.Contain("rust"));
     }
 
     // A response file must yield one token per non-empty, non-comment line so that a value
@@ -183,8 +184,8 @@ public sealed class CommandLineParserTests
 
             parser.Parse([$"@{responseFile}"]);
 
-            Assert.That(parser.Errors, Is.Empty);
-            Assert.That(remap.GetValues(), Is.EqualTo(new[] { "__arglist=@params string[] args", "Foo=System.String bar" }));
+            Assert.That(parser.Diagnostics, Is.Empty);
+            Assert.That(remap.GetValues(), Is.EqualTo((string[])["__arglist=@params string[] args", "Foo=System.String bar"]));
         }
         finally
         {
@@ -200,7 +201,8 @@ public sealed class CommandLineParserTests
 
         parser.Parse(["@does-not-exist.rsp"]);
 
-        Assert.That(parser.Errors, Has.Count.EqualTo(1));
-        Assert.That(parser.Errors[0], Does.Contain("Response file not found"));
+        Assert.That(parser.Diagnostics, Has.Count.EqualTo(1));
+        Assert.That(parser.Diagnostics[0].Level, Is.EqualTo(DiagnosticLevel.Error));
+        Assert.That(parser.Diagnostics[0].Message, Does.Contain("Response file not found"));
     }
 }
