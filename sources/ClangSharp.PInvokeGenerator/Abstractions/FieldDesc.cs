@@ -9,6 +9,7 @@ namespace ClangSharp.Abstractions;
 internal struct FieldDesc
 {
     public AccessSpecifier AccessSpecifier { get; set; }
+    public PInvokeGeneratorUnsafeModifier UnsafeModifier { get; set; }
     public string? NativeTypeName { get; set; }
     public IEnumerable<string>? CppAttributes { get; set; }
     public string EscapedName { get; set; }

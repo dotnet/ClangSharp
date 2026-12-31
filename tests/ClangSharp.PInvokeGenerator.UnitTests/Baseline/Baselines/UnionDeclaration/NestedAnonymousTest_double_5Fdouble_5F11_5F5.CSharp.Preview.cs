@@ -14,42 +14,51 @@ namespace ClangSharp.Test
     public partial struct MyUnion
     {
         [FieldOffset(0)]
-        public double r;
+        public unsafe double r;
 
         [FieldOffset(0)]
-        public double g;
+        public unsafe double g;
 
         [FieldOffset(0)]
-        public double b;
+        public unsafe double b;
 
         [FieldOffset(0)]
         [NativeTypeName("__AnonymousRecord_ClangUnsavedFile_L11_C5")]
-        public _Anonymous_e__Union Anonymous;
+        public unsafe _Anonymous_e__Union Anonymous;
 
         [UnscopedRef]
-        public ref double a
+        public unsafe ref double a
         {
             get
             {
-                return ref Anonymous.a;
+                unsafe
+                {
+                    return ref Anonymous.a;
+                }
             }
         }
 
         [UnscopedRef]
-        public ref MyStruct s
+        public unsafe ref MyStruct s
         {
             get
             {
-                return ref Anonymous.s;
+                unsafe
+                {
+                    return ref Anonymous.s;
+                }
             }
         }
 
         [UnscopedRef]
-        public Span<double> buffer
+        public unsafe Span<double> buffer
         {
             get
             {
-                return Anonymous.buffer;
+                unsafe
+                {
+                    return Anonymous.buffer;
+                }
             }
         }
 
@@ -57,14 +66,14 @@ namespace ClangSharp.Test
         public partial struct _Anonymous_e__Union
         {
             [FieldOffset(0)]
-            public double a;
+            public unsafe double a;
 
             [FieldOffset(0)]
-            public MyStruct s;
+            public unsafe MyStruct s;
 
             [FieldOffset(0)]
             [NativeTypeName("double[4]")]
-            public _buffer_e__FixedBuffer buffer;
+            public unsafe _buffer_e__FixedBuffer buffer;
 
             [InlineArray(4)]
             public partial struct _buffer_e__FixedBuffer

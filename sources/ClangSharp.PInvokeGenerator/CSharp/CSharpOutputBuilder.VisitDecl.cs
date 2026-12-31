@@ -350,6 +350,11 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
         {
             Write("new ");
         }
+
+        if (desc.UnsafeModifier != PInvokeGeneratorUnsafeModifier.None)
+        {
+            Write(desc.UnsafeModifier == PInvokeGeneratorUnsafeModifier.Safe ? "safe " : "unsafe ");
+        }
     }
 
     public void WriteFixedCountField(string typeName, string escapedName, string fixedName, string count)
@@ -551,7 +556,11 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
 
             if (desc.IsUnsafe)
             {
-                if (!desc.IsCtxCxxRecord)
+                if (_generator.Config.GenerateUnsafeEvolution)
+                {
+                    Write(desc.UnsafeModifier == PInvokeGeneratorUnsafeModifier.Safe ? "safe " : "unsafe ");
+                }
+                else if (!desc.IsCtxCxxRecord)
                 {
                     isMethodClassUnsafe = true;
                 }
@@ -711,7 +720,7 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
         WriteNewline();
     }
 
-    public void BeginBody(bool isExpressionBody = false)
+    public void BeginBody(bool isExpressionBody = false, bool isPropertyBody = false, bool requiresUnsafe = false)
     {
         if (isExpressionBody)
         {
@@ -721,6 +730,12 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
         {
             NeedsNewline = true;
             WriteBlockStart();
+
+            if (_generator.Config.GenerateUnsafeEvolution && requiresUnsafe && !isPropertyBody)
+            {
+                WriteIndentedLine("unsafe");
+                WriteBlockStart();
+            }
         }
     }
 
@@ -741,12 +756,17 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
         // nop, used only by XML
     }
 
-    public void EndBody(bool isExpressionBody = false)
+    public void EndBody(bool isExpressionBody = false, bool isPropertyBody = false, bool requiresUnsafe = false)
     {
         WriteSemicolonIfNeeded();
         WriteNewlineIfNeeded();
+
         if (!isExpressionBody)
         {
+            if (_generator.Config.GenerateUnsafeEvolution && requiresUnsafe && !isPropertyBody)
+            {
+                WriteBlockEnd();
+            }
             WriteBlockEnd();
         }
     }
@@ -950,7 +970,7 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
         // nop, used only by XML
     }
 
-    public void BeginGetter(bool aggressivelyInlined, bool isReadOnly)
+    public void BeginGetter(bool aggressivelyInlined, bool isReadOnly, bool requiresUnsafe = false)
     {
         if (aggressivelyInlined)
         {
@@ -960,11 +980,24 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
 
         WriteIndentedLine(isReadOnly ? "readonly get" : "get");
         WriteBlockStart();
+
+        if (requiresUnsafe)
+        {
+            WriteIndentedLine("unsafe");
+            WriteBlockStart();
+        }
     }
 
-    public void EndGetter() => WriteBlockEnd();
+    public void EndGetter(bool requiresUnsafe = false)
+    {
+        if (requiresUnsafe)
+        {
+            WriteBlockEnd();
+        }
+        WriteBlockEnd();
+    }
 
-    public void BeginSetter(bool aggressivelyInlined)
+    public void BeginSetter(bool aggressivelyInlined, bool requiresUnsafe = false)
     {
         WriteNewline();
         if (aggressivelyInlined)
@@ -975,10 +1008,20 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
 
         WriteIndentedLine("set");
         WriteBlockStart();
+
+        if (requiresUnsafe)
+        {
+            WriteIndentedLine("unsafe");
+            WriteBlockStart();
+        }
     }
 
-    public void EndSetter()
+    public void EndSetter(bool requiresUnsafe = false)
     {
+        if (requiresUnsafe)
+        {
+            WriteBlockEnd();
+        }
         WriteBlockEnd();
         NeedsNewline = false;
     }
@@ -994,6 +1037,7 @@ internal partial class CSharpOutputBuilder : IOutputBuilder
 
         WriteIndented(GetAccessSpecifierString(accessSpecifier, isNested: true));
         Write(' ');
+
         if (isUnsafe)
         {
             Write("unsafe ");

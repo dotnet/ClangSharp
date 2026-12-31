@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
 <bindings>
   <namespace name="ClangSharp.Test">
-    <struct name="MyStruct" access="public" vtbl="true" unsafe="true">
+    <struct name="MyStruct" access="public" vtbl="true">
       <field name="lpVtbl" access="public">
         <type>Vtbl&lt;MyStruct&gt;*</type>
       </field>

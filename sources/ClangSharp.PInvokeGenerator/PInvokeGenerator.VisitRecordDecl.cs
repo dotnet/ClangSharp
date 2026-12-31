@@ -218,10 +218,15 @@ public partial class PInvokeGenerator
                 }
             }
 
+            if (_config.GenerateUnsafeEvolution && (recordDecl.IsUnion || pack is not null))
+            {
+                _ = _explicitSafetyRecords.Add(recordDecl);
+            }
+
             var desc = new StructDesc {
                 AccessSpecifier = GetAccessSpecifier(recordDecl, matchStar: true),
                 EscapedName = escapedName,
-                IsUnsafe = IsUnsafe(recordDecl) || hasGuidMember,
+                IsUnsafe = IsUnsafe(recordDecl) || (!_config.GenerateUnsafeEvolution && hasGuidMember),
                 HasVtbl = hasVtbl || hasBaseVtbl,
                 IsUnion = recordDecl.IsUnion,
                 HasEquality = equalityFields is not null,
@@ -370,6 +375,10 @@ public partial class PInvokeGenerator
 
                 var code = _outputBuilder.BeginCSharpCode();
 
+                if (_config.GenerateUnsafeEvolution)
+                {
+                    code.Write("unsafe(");
+                }
                 code.Write("(Guid*)Unsafe.AsPointer(");
 
                 if (!_config.GenerateLatestCode)
@@ -386,6 +395,10 @@ public partial class PInvokeGenerator
                     code.Write(')');
                 }
 
+                if (_config.GenerateUnsafeEvolution)
+                {
+                    code.Write(')');
+                }
                 _outputBuilder.EndCSharpCode(code);
 
                 _outputBuilder.EndValue(in valueDesc);
@@ -816,11 +829,11 @@ public partial class PInvokeGenerator
                 AccessSpecifier = AccessSpecifier.Public,
                 EscapedName = EscapeAndStripMethodName(name),
                 IsMemberFunction = true,
+                UnsafeModifier = _config.GenerateUnsafeEvolution ? GetModifier(cxxMethodDecl, defaultModifier: PInvokeGeneratorUnsafeModifier.Unsafe) : PInvokeGeneratorUnsafeModifier.Unsafe,
                 NativeTypeName = nativeTypeName,
                 HasFnPtrCodeGen = !_config.ExcludeFnptrCodegen,
                 IsCtxCxxRecord = true,
                 IsCxxRecordCtxUnsafe = IsUnsafe(cxxRecordDecl),
-                IsUnsafe = true,
                 NeedsReturnFixup = needsReturnFixup,
                 ReturnType = returnTypeName,
                 VtblIndex = _config.GenerateVtblIndexAttribute ? cxxMethodDecl.VtblIndex : -1,
@@ -990,7 +1003,7 @@ public partial class PInvokeGenerator
                 IsCtxCxxRecord = true,
                 IsCxxRecordCtxUnsafe = IsUnsafe(cxxRecordDecl),
                 IsReadOnly = IsReadonly(cxxMethodDecl),
-                IsUnsafe = true,
+                UnsafeModifier = _config.GenerateUnsafeEvolution ? GetModifier(cxxMethodDecl, defaultModifier: PInvokeGeneratorUnsafeModifier.Unsafe) : PInvokeGeneratorUnsafeModifier.Unsafe,
                 NeedsReturnFixup = needsReturnFixup,
                 ReturnType = returnTypeName,
                 VtblIndex = _config.GenerateVtblIndexAttribute ? cxxMethodDecl.VtblIndex : -1,
@@ -1013,7 +1026,7 @@ public partial class PInvokeGenerator
             Visit(cxxMethodDecl.Parameters);
 
             _outputBuilder.EndFunctionInnerPrototype(in desc);
-            _outputBuilder.BeginBody();
+            _outputBuilder.BeginBody(requiresUnsafe: true);
 
             var escapedCXXRecordDeclName = EscapeName(cxxRecordDeclName);
 
@@ -1203,7 +1216,7 @@ public partial class PInvokeGenerator
 
             _outputBuilder.EndCSharpCode(body);
             _outputBuilder.EndInnerFunctionBody();
-            _outputBuilder.EndBody();
+            _outputBuilder.EndBody(requiresUnsafe: true);
             _outputBuilder.EndFunctionOrDelegate(in desc);
 
             Debug.Assert(_context.Last == currentContext);
@@ -1284,6 +1297,8 @@ public partial class PInvokeGenerator
                         NativeTypeName = null,
                         EscapedName = bitfieldName,
                         Offset = parent.IsUnion ? 0 : null,
+                        UnsafeModifier = _config.GenerateUnsafeEvolution && _explicitSafetyRecords.Contains(recordDecl)
+                            ? GetModifier(recordDecl, defaultModifier: PInvokeGeneratorUnsafeModifier.Unsafe) : PInvokeGeneratorUnsafeModifier.None,
                         NeedsNewKeyword = false,
                         Location = fieldDecl.Location,
                         WriteCustomAttrs = static context => {
@@ -1543,6 +1558,7 @@ public partial class PInvokeGenerator
                 NeedsNewKeyword = false,
                 Location = fieldDecl.Location,
                 HasBody = true,
+                UnsafeModifier = GetFieldModifier(fieldDecl),
                 WriteCustomAttrs = static context => {
                     (var fieldDecl, var generator) = ((FieldDecl, PInvokeGenerator))context;
 
@@ -1555,7 +1571,10 @@ public partial class PInvokeGenerator
             _outputBuilder.WriteDivider();
             _outputBuilder.BeginField(in desc);
             _outputBuilder.WriteRegularField(fieldTypeName, escapedName);
-            _outputBuilder.BeginBody();
+            var requiresUnsafeAccessor = _config.GenerateUnsafeEvolution && _explicitSafetyRecords.Contains(recordDecl) &&
+                GetModifier(recordDecl, defaultModifier: PInvokeGeneratorUnsafeModifier.Unsafe) == PInvokeGeneratorUnsafeModifier.Unsafe;
+
+            _outputBuilder.BeginBody(isPropertyBody: true);
 
             var recordDeclName = GetCursorName(recordDecl);
 
@@ -1588,7 +1607,7 @@ public partial class PInvokeGenerator
             // Getter
             {
                 _outputBuilder.BeginGetter(_config.GenerateAggressiveInlining,
-                    isReadOnly: !Config.GenerateCompatibleCode);
+                    isReadOnly: !Config.GenerateCompatibleCode, requiresUnsafe: requiresUnsafeAccessor);
                 var code = _outputBuilder.BeginCSharpCode();
 
                 code.WriteIndented("return ");
@@ -1718,12 +1737,12 @@ public partial class PInvokeGenerator
                 code.WriteSemicolon();
                 code.WriteNewline();
                 _outputBuilder.EndCSharpCode(code);
-                _outputBuilder.EndGetter();
+                _outputBuilder.EndGetter(requiresUnsafeAccessor);
             }
 
             // Setter
             {
-                _outputBuilder.BeginSetter(_config.GenerateAggressiveInlining);
+                _outputBuilder.BeginSetter(_config.GenerateAggressiveInlining, requiresUnsafeAccessor);
                 var code = _outputBuilder.BeginCSharpCode();
                 code.WriteIndentation();
 
@@ -1838,10 +1857,10 @@ public partial class PInvokeGenerator
                 code.WriteSemicolon();
                 code.WriteNewline();
                 _outputBuilder.EndCSharpCode(code);
-                _outputBuilder.EndSetter();
+                _outputBuilder.EndSetter(requiresUnsafeAccessor);
             }
 
-            _outputBuilder.EndBody();
+            _outputBuilder.EndBody(isPropertyBody: true);
             _outputBuilder.EndField(in desc);
             _outputBuilder.WriteDivider();
 
@@ -1911,7 +1930,7 @@ public partial class PInvokeGenerator
             var desc = new StructDesc {
                 AccessSpecifier = accessSpecifier,
                 EscapedName = escapedName,
-                IsUnsafe = isUnsafeElementType,
+                IsUnsafe = !_config.GenerateUnsafeEvolution && isUnsafeElementType,
                 Layout = new() {
                     Alignment32 = alignment32,
                     Alignment64 = alignment64,
@@ -2005,7 +2024,7 @@ public partial class PInvokeGenerator
 
                 foreach (var indexType in indexTypes)
                 {
-                    _outputBuilder.BeginIndexer(AccessSpecifier.Public, isUnsafe: generateCompatibleCode && !isUnsafeElementType, needsUnscopedRef: false);
+                    _outputBuilder.BeginIndexer(AccessSpecifier.Public, isUnsafe: !_config.GenerateUnsafeEvolution && generateCompatibleCode && !isUnsafeElementType, needsUnscopedRef: false);
                     _outputBuilder.WriteIndexer($"ref {arrayTypeName}");
                     _outputBuilder.BeginIndexerParameters();
                     var param = new ParameterDesc {
@@ -2015,9 +2034,9 @@ public partial class PInvokeGenerator
                     _outputBuilder.BeginParameter(in param);
                     _outputBuilder.EndParameter(in param);
                     _outputBuilder.EndIndexerParameters();
-                    _outputBuilder.BeginBody();
+                    _outputBuilder.BeginBody(isPropertyBody: true);
 
-                    _outputBuilder.BeginGetter(_config.GenerateAggressiveInlining, isReadOnly: false);
+                    _outputBuilder.BeginGetter(_config.GenerateAggressiveInlining, isReadOnly: false, requiresUnsafe: _config.GenerateUnsafeEvolution);
                     var code = _outputBuilder.BeginCSharpCode();
 
                     code.WriteIndented("fixed (");
@@ -2032,8 +2051,8 @@ public partial class PInvokeGenerator
                     code.WriteBlockEnd();
                     _outputBuilder.EndCSharpCode(code);
 
-                    _outputBuilder.EndGetter();
-                    _outputBuilder.EndBody();
+                    _outputBuilder.EndGetter(_config.GenerateUnsafeEvolution);
+                    _outputBuilder.EndBody(isPropertyBody: true);
                     _outputBuilder.EndIndexer();
                 }
             }
@@ -2053,7 +2072,7 @@ public partial class PInvokeGenerator
                 _outputBuilder.BeginParameter(in param);
                 _outputBuilder.EndParameter(in param);
                 _outputBuilder.EndIndexerParameters();
-                _outputBuilder.BeginBody();
+                _outputBuilder.BeginBody(isPropertyBody: true);
 
                 _outputBuilder.BeginGetter(_config.GenerateAggressiveInlining, isReadOnly: false);
                 var code = _outputBuilder.BeginCSharpCode();
@@ -2077,7 +2096,7 @@ public partial class PInvokeGenerator
                 _outputBuilder.EndCSharpCode(code);
 
                 _outputBuilder.EndGetter();
-                _outputBuilder.EndBody();
+                _outputBuilder.EndBody(isPropertyBody: true);
                 _outputBuilder.EndIndexer();
 
                 var function = new FunctionOrDelegateDesc {
@@ -2145,7 +2164,7 @@ public partial class PInvokeGenerator
 
                 WithAttributes(recordDecl, onlySupportedOSPlatform: true, isTestOutput: true);
 
-                _testOutputBuilder.WriteIndented("public static unsafe partial class ");
+                _testOutputBuilder.WriteIndented($"public static {(_config.GenerateUnsafeEvolution ? "" : "unsafe ")}partial class ");
                 _testOutputBuilder.Write(escapedName);
                 _testOutputBuilder.WriteLine("Tests");
                 _testOutputBuilder.WriteBlockStart();

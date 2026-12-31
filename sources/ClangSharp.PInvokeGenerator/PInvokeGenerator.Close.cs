@@ -986,7 +986,7 @@ public partial class PInvokeGenerator
             sw.Write(indentString);
             sw.WriteLine("/// <summary>Represents an Objective-C selector (<c>SEL</c>).</summary>");
             sw.Write(indentString);
-            sw.WriteLine("public unsafe partial struct SEL : IEquatable<SEL>");
+            sw.WriteLine($"public {(config.GenerateUnsafeEvolution ? "" : "unsafe ")}partial struct SEL : IEquatable<SEL>");
             sw.Write(indentString);
             sw.WriteLine('{');
             sw.Write(indentString);
@@ -1024,7 +1024,7 @@ public partial class PInvokeGenerator
             sw.Write(indentString);
             sw.WriteLine("/// <summary>Provides access to the Objective-C runtime (<c>libobjc</c>).</summary>");
             sw.Write(indentString);
-            sw.WriteLine("public static unsafe partial class ObjectiveC");
+            sw.WriteLine($"public static {(config.GenerateUnsafeEvolution ? "" : "unsafe ")}partial class ObjectiveC");
             sw.Write(indentString);
             sw.WriteLine('{');
             sw.Write(indentString);
@@ -1038,12 +1038,12 @@ public partial class PInvokeGenerator
             sw.Write(indentString);
             sw.WriteLine("    [DllImport(LibObjC, EntryPoint = \"sel_registerName\", ExactSpelling = true)]");
             sw.Write(indentString);
-            sw.WriteLine("    public static extern SEL sel_registerName([MarshalAs(UnmanagedType.LPUTF8Str)] string name);");
+            sw.WriteLine($"    public static extern {(config.GenerateUnsafeEvolution ? "unsafe " : "")}SEL sel_registerName([MarshalAs(UnmanagedType.LPUTF8Str)] string name);");
             sw.WriteLine();
             sw.Write(indentString);
             sw.WriteLine("    [DllImport(LibObjC, EntryPoint = \"objc_getClass\", ExactSpelling = true)]");
             sw.Write(indentString);
-            sw.WriteLine("    public static extern void* objc_getClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);");
+            sw.WriteLine($"    public static extern {(config.GenerateUnsafeEvolution ? "unsafe " : "")}void* objc_getClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);");
             sw.Write(indentString);
             sw.WriteLine('}');
 
@@ -1561,7 +1561,7 @@ public partial class PInvokeGenerator
                 sw.Write(indentString);
                 sw.Write("public readonly ");
 
-                if (isTypePointer || IsTransparentStructHexBased(kind))
+                if (!generator.Config.GenerateUnsafeEvolution && (isTypePointer || IsTransparentStructHexBased(kind)))
                 {
                     sw.Write("unsafe ");
                 }

@@ -90,6 +90,7 @@ public sealed partial class PInvokeGenerator : IDisposable
 
     private readonly HashSet<string> _usedRemappings;
     private readonly HashSet<RecordDecl> _declashedRecordNames;
+    private readonly HashSet<RecordDecl> _explicitSafetyRecords;
     private readonly Dictionary<EnumDecl, (EnumMemberStripKind Kind, string Text)> _enumMemberStrips;
     private readonly string _placeholderMacroType;
 
@@ -216,6 +217,7 @@ public sealed partial class PInvokeGenerator : IDisposable
             _topLevelClassUsings = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
             _usedRemappings = new HashSet<string>(StringComparer.Ordinal);
             _declashedRecordNames = [];
+            _explicitSafetyRecords = [];
             _enumMemberStrips = [];
             _filePath = "";
             _clangCommandLineArgs = [];
@@ -284,6 +286,7 @@ public sealed partial class PInvokeGenerator : IDisposable
 
         _context.Clear();
         _cursorNames.Clear();
+        _explicitSafetyRecords.Clear();
         _cursorQualifiedNames.Clear();
         _typeNames.Clear();
         _overloadIndices.Clear();
@@ -823,7 +826,7 @@ public sealed partial class PInvokeGenerator : IDisposable
                     sw.Write("static ");
                 }
 
-                if ((_topLevelClassIsUnsafe.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(nonTestName, out var isUnsafe) && isUnsafe) || (outputBuilder.IsTestOutput && isTopLevelStruct))
+                if (!_config.GenerateUnsafeEvolution && ((_topLevelClassIsUnsafe.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(nonTestName, out var isUnsafe) && isUnsafe) || (outputBuilder.IsTestOutput && isTopLevelStruct)))
                 {
                     sw.Write("unsafe ");
                 }
@@ -912,7 +915,7 @@ public sealed partial class PInvokeGenerator : IDisposable
                 sw.Write(outputBuilder.Name);
                 sw.Write("\" access=\"public\" static=\"true\"");
 
-                if (_topLevelClassIsUnsafe.TryGetValue(outputBuilder.Name, out var isUnsafe) && isUnsafe)
+                if (!_config.GenerateUnsafeEvolution && _topLevelClassIsUnsafe.TryGetValue(outputBuilder.Name, out var isUnsafe) && isUnsafe)
                 {
                     sw.Write(" unsafe=\"true\"");
                 }
@@ -3020,6 +3023,83 @@ public sealed partial class PInvokeGenerator : IDisposable
 
         value = default;
         return false;
+    }
+
+    private PInvokeGeneratorUnsafeModifier GetModifier(NamedDecl decl, bool includeUnion = false, PInvokeGeneratorUnsafeModifier defaultModifier = PInvokeGeneratorUnsafeModifier.None)
+    {
+        if (!_config.GenerateUnsafeEvolution)
+        {
+            return PInvokeGeneratorUnsafeModifier.None;
+        }
+
+        if (_config._withModifiers.Count == 0)
+        {
+            return defaultModifier;
+        }
+
+        if (TryGetExactModifier(decl, out var modifier))
+        {
+            return modifier;
+        }
+
+        if (includeUnion && decl.DeclContext is RecordDecl { IsUnion: true } union && TryGetExactModifier(union, out modifier))
+        {
+            return modifier;
+        }
+
+        var qualifiedName = StripMacroPrefix(GetCursorQualifiedName(decl));
+        var truncatedName = StripMacroPrefix(GetCursorQualifiedName(decl, truncateParameters: true));
+        var remappedName = StripNameEscape(StripMacroPrefix(GetRemappedCursorName(decl)));
+        GlobEntry<PInvokeGeneratorUnsafeModifier> match = default;
+        var hasMatch = false;
+
+        foreach (var entry in GetGlobEntries(_config._withModifiers))
+        {
+            if (hasMatch && entry.Glob.LiteralLength < match.Glob.LiteralLength)
+            {
+                break;
+            }
+
+            if (!entry.Glob.IsMatch(qualifiedName) && !entry.Glob.IsMatch(truncatedName) && !entry.Glob.IsMatch(remappedName))
+            {
+                continue;
+            }
+
+            if (hasMatch && match.Value != entry.Value)
+            {
+                AddDiagnostic(DiagnosticLevel.Error, $"Conflicting modifier patterns '{match.Glob.Pattern}' and '{entry.Glob.Pattern}'.", decl);
+                break;
+            }
+
+            if (!hasMatch)
+            {
+                match = entry;
+                hasMatch = true;
+            }
+        }
+        return hasMatch ? match.Value : _config._withModifiers.TryGetValue("*", out modifier) ? modifier : defaultModifier;
+    }
+
+    private bool TryGetExactModifier(NamedDecl decl, out PInvokeGeneratorUnsafeModifier modifier)
+    {
+        var qualifiedName = StripMacroPrefix(GetCursorQualifiedName(decl));
+        var truncatedName = StripMacroPrefix(GetCursorQualifiedName(decl, truncateParameters: true));
+        var remappedName = StripNameEscape(StripMacroPrefix(GetRemappedCursorName(decl)));
+        var modifiers = _config._withModifiers.GetAlternateLookup<ReadOnlySpan<char>>();
+        return modifiers.TryGetValue(qualifiedName, out modifier)
+            || modifiers.TryGetValue(truncatedName, out modifier)
+            || modifiers.TryGetValue(remappedName, out modifier);
+    }
+
+    private PInvokeGeneratorUnsafeModifier GetFieldModifier(FieldDecl fieldDecl)
+    {
+        if (!_config.GenerateUnsafeEvolution)
+        {
+            return PInvokeGeneratorUnsafeModifier.None;
+        }
+
+        var requiresModifier = fieldDecl.DeclContext is RecordDecl record && (record.IsUnion || _explicitSafetyRecords.Contains(record));
+        return GetModifier(fieldDecl, includeUnion: requiresModifier, defaultModifier: requiresModifier ? PInvokeGeneratorUnsafeModifier.Unsafe : PInvokeGeneratorUnsafeModifier.None);
     }
 
     private bool TryGetRemappedValue<T>(NamedDecl namedDecl, Dictionary<string, T> remappings, HashSet<string>? optOuts, [MaybeNullWhen(false)] out T value, bool matchStar = false)
