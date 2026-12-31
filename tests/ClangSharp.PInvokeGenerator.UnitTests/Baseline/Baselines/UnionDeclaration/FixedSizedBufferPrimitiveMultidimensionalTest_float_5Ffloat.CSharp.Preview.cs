@@ -8,7 +8,7 @@ namespace ClangSharp.Test
     {
         [FieldOffset(0)]
         [NativeTypeName("float[2][1][3][4]")]
-        public _c_e__FixedBuffer c;
+        public unsafe _c_e__FixedBuffer c;
 
         [InlineArray(2 * 1 * 3 * 4)]
         public partial struct _c_e__FixedBuffer

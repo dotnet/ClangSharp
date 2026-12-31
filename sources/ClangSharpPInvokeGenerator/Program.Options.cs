@@ -46,6 +46,7 @@ internal static partial class Program
     private static readonly string[] s_withLengthOptionAliases = ["--with-length", "-wl"];
     private static readonly string[] s_withLibraryPathOptionAliases = ["--with-library-path", "-wlb"];
     private static readonly string[] s_withManualImportOptionAliases = ["--with-manual-import", "-wmi"];
+    private static readonly string[] s_withModifierOptionAliases = ["--with-modifier"];
     private static readonly string[] s_withNamespaceOptionAliases = ["--with-namespace", "-wn"];
     private static readonly string[] s_withPackingOptionAliases = ["--with-packing", "-wp"];
     private static readonly string[] s_withReadonlyOptionAliases = ["--with-readonly", "-wro"];
@@ -110,6 +111,7 @@ internal static partial class Program
     private static readonly CommandLineOption s_withLengthNameValuePairs = Multi(s_withLengthOptionAliases, "A length to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
     private static readonly CommandLineOption s_withLibraryPathNameValuePairs = Multi(s_withLibraryPathOptionAliases, "A library path to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.", deprecatedAliases: ["--with-librarypath"]);
     private static readonly CommandLineOption s_withManualImports = Multi(s_withManualImportOptionAliases, "A remapped function name to be treated as a manual import during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
+    private static readonly CommandLineOption s_withModifiers = Multi(s_withModifierOptionAliases, "A declaration name and modifier ('name=safe' or 'name=unsafe'). Supports wildcards; exact matches take precedence.");
     private static readonly CommandLineOption s_withNamespaceNameValuePairs = Multi(s_withNamespaceOptionAliases, "A namespace to be used for the given remapped declaration name during binding generation. Supports a trailing `*` wildcard for prefix matching; an exact match takes precedence.");
     private static readonly CommandLineOption s_withPackingNameValuePairs = Multi(s_withPackingOptionAliases, "Overrides the StructLayoutAttribute.Pack property for the given type. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
     private static readonly CommandLineOption s_withReadonlys = Multi(s_withReadonlyOptionAliases, "Add the readonly modifier to a given instance method. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence.");
@@ -176,6 +178,7 @@ internal static partial class Program
         s_withLengthNameValuePairs,
         s_withLibraryPathNameValuePairs,
         s_withManualImports,
+        s_withModifiers,
         s_withNamespaceNameValuePairs,
         s_withPackingNameValuePairs,
         s_withReadonlys,
@@ -246,6 +249,7 @@ internal static partial class Program
         new HelpRow("extern-variables", "Top-level extern/extern const global variables should be surfaced as settable pointer fields on a <Class>ManualImports struct for the consumer to resolve (like --with-manual-import). Opt-in; pointer and primitive types only."),
         new HelpRow("file-scoped-namespaces", "Namespaces should be scoped to the file to reduce nesting."),
         new HelpRow("fixed-buffer-indexer-overloads", "Fixed sized buffer helper types should generate additional uint, nint, and nuint indexer overloads."),
+        new HelpRow("unsafe-evolution", "Use updated C# memory safety rules for latest or preview codegen. On by default for preview; use =false to opt out."),
         new HelpRow("fnptr-codegen", "Generated bindings for latest or preview codegen should use function pointers. On by default; use =false to opt out."),
         new HelpRow("funcs-with-body", "Bindings for functions with bodies should be generated. On by default; use =false to opt out."),
         new HelpRow("generated-code=<mode>", "Controls the emission of the GeneratedCode attribute. 'assembly' (default) emits a single '[assembly: GeneratedCode]' when helper types are generated; 'type' instead annotates each generated top-level type; 'none' emits neither."),

@@ -393,7 +393,8 @@ enum CX_DestructorType {
     Deleting = clang::Dtor_Deleting,
     Complete = clang::Dtor_Complete,
     Base = clang::Dtor_Base,
-    Comdat = clang::Dtor_Comdat
+    Comdat = clang::Dtor_Comdat,
+    VectorDeleting = clang::Dtor_VectorDeleting
 };
 
 struct CX_TemplateArgument {

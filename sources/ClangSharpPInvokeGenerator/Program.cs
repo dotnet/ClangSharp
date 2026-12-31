@@ -178,6 +178,7 @@ internal static partial class Program
         var withLengthNameValuePairs = s_withLengthNameValuePairs.GetValues();
         var withLibraryPathNameValuePairs = s_withLibraryPathNameValuePairs.GetValues();
         var withManualImports = s_withManualImports.GetValues();
+        var withModifiersInput = s_withModifiers.GetValues();
         var withNamespaceNameValuePairs = s_withNamespaceNameValuePairs.GetValues();
         var withReadonlys = s_withReadonlys.GetValues();
         var withSetLastErrors = s_withSetLastErrors.GetValues();
@@ -231,6 +232,17 @@ internal static partial class Program
         ParseKeyValuePairs(withGuidNameValuePairs, errorList, out Dictionary<string, Guid> withGuids);
         ParseKeyValuePairs(withLengthNameValuePairs, errorList, out Dictionary<string, string> withLengths);
         ParseKeyValuePairs(withLibraryPathNameValuePairs, errorList, out Dictionary<string, string> withLibraryPaths);
+        ParseKeyValuePairs(withModifiersInput, errorList, out Dictionary<string, string> modifierValues);
+        Dictionary<string, PInvokeGeneratorUnsafeModifier> withModifiers = [];
+        foreach (var (name, value) in modifierValues)
+        {
+            if (name.Length == 0 || (value != "safe" && value != "unsafe"))
+            {
+                errorList.Add($"Error: Invalid modifier '{value}' for '{name}'. Expected 'safe' or 'unsafe'.");
+                continue;
+            }
+            withModifiers.Add(name, value == "safe" ? PInvokeGeneratorUnsafeModifier.Safe : PInvokeGeneratorUnsafeModifier.Unsafe);
+        }
         ParseKeyValuePairs(withNamespaceNameValuePairs, errorList, out Dictionary<string, string> withNamespaces);
         ParseKeyValuePairs(withTransparentStructNameValuePairs, errorList, out Dictionary<string, (string, PInvokeGeneratorTransparentStructKind)> withTransparentStructs);
         ParseKeyValuePairs(withTypeNameValuePairs, errorList, out Dictionary<string, string> withTypes);
@@ -408,6 +420,7 @@ internal static partial class Program
                 WithLengths = withLengths,
                 WithLibraryPaths = withLibraryPaths,
                 WithManualImports = withManualImports,
+                WithModifiers = withModifiers,
                 WithNamespaces = withNamespaces,
                 WithReadonlys = withReadonlys,
                 WithSetLastErrors = withSetLastErrors,
@@ -782,7 +795,15 @@ internal static partial class Program
 
             default:
             {
-                if (s_booleanConfigSwitches.TryGetValue(configSwitch, out var boolSwitch))
+                if (configSwitch == "generate-unsafe-evolution")
+                {
+                    if (TryParseConfigBool(configSwitch, configSwitchValue, errorList, out var enable))
+                    {
+                        configOptions &= ~(GenerateUnsafeEvolution | ExcludeUnsafeEvolution);
+                        configOptions |= enable ? GenerateUnsafeEvolution : ExcludeUnsafeEvolution;
+                    }
+                }
+                else if (s_booleanConfigSwitches.TryGetValue(configSwitch, out var boolSwitch))
                 {
                     if (TryParseConfigBool(configSwitch, configSwitchValue, errorList, out var enable))
                     {

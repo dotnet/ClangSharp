@@ -1599,8 +1599,15 @@ public sealed partial class PInvokeGenerator
         }
     }
 
+    // Under the updated rules, pointer signatures do not require an unsafe context.
+    // Explicit member modifiers still determine whether accessing a member requires one.
     private bool IsUnsafe(FieldDecl fieldDecl)
     {
+        if (Config.GenerateUnsafeEvolution)
+        {
+            return GetFieldModifier(fieldDecl) == PInvokeGeneratorUnsafeModifier.Unsafe;
+        }
+
         var type = fieldDecl.Type;
 
         if (IsType<ArrayType>(fieldDecl, out _) && IsTypeConstantOrIncompleteArray(fieldDecl, type))
@@ -1614,6 +1621,19 @@ public sealed partial class PInvokeGenerator
 
     private bool IsUnsafe(FunctionDecl functionDecl)
     {
+        if (Config.GenerateUnsafeEvolution)
+        {
+            var defaultModifier = functionDecl.Body is null ? PInvokeGeneratorUnsafeModifier.Unsafe : PInvokeGeneratorUnsafeModifier.None;
+            return GetModifier(functionDecl, defaultModifier: defaultModifier) == PInvokeGeneratorUnsafeModifier.Unsafe;
+        }
+
+        var hasUnsafeParentFields = functionDecl is CXXMethodDecl { Parent: RecordDecl parent } && parent.Fields.Any(IsUnsafe);
+
+        if (!hasUnsafeParentFields && functionDecl.Body is { } body && RequiresUnsafeBody(body))
+        {
+            return true;
+        }
+
         var name = GetRemappedCursorName(functionDecl);
 
         if (IsWithManualImport(name))
@@ -1645,6 +1665,11 @@ public sealed partial class PInvokeGenerator
 
     private bool IsUnsafe(RecordDecl recordDecl)
     {
+        if (Config.GenerateUnsafeEvolution)
+        {
+            return false;
+        }
+
         foreach (var decl in recordDecl.Decls)
         {
             if ((decl is FieldDecl fieldDecl) && IsUnsafe(fieldDecl))
@@ -1684,8 +1709,64 @@ public sealed partial class PInvokeGenerator
 
     private bool IsUnsafe(NamedDecl namedDecl, Type type)
     {
+        if (Config.GenerateUnsafeEvolution)
+        {
+            return namedDecl switch {
+                FieldDecl fieldDecl => IsUnsafe(fieldDecl),
+                FunctionDecl functionDecl => IsUnsafe(functionDecl),
+                VarDecl varDecl when varDecl is not ParmVarDecl && Config.GenerateExternVariables && !varDecl.HasInit =>
+                    GetModifier(varDecl) == PInvokeGeneratorUnsafeModifier.Unsafe,
+                _ => false,
+            };
+        }
+
         var remappedName = GetRemappedTypeName(namedDecl, context: null, type, out _, skipUsing: true, ignoreTransparentStructsWhereRequired: false);
         return remappedName.Contains('*', StringComparison.Ordinal);
+    }
+
+    private bool RequiresUnsafeBody(Stmt stmt)
+    {
+        if ((stmt is UnaryOperator { Opcode: CXUnaryOperator_Deref } unary && unary.SubExpr.IgnoreImplicit is not CXXThisExpr) ||
+            (stmt is MemberExpr { IsArrow: true } arrowMember && arrowMember.Base.IgnoreImplicit is not CXXThisExpr))
+        {
+            return true;
+        }
+
+        if (stmt is ArraySubscriptExpr subscript && subscript.Base.Type.CanonicalType is PointerType or ConstantArrayType)
+        {
+            return true;
+        }
+
+        if (stmt is CallExpr call && call.DirectCallee is null &&
+            call.Callee.Type.CanonicalType is PointerType pointer && pointer.PointeeType.CanonicalType is FunctionProtoType)
+        {
+            return true;
+        }
+
+        if (Config.GenerateUnsafeEvolution)
+        {
+            var referenced = stmt switch {
+                DeclRefExpr reference => reference.Decl,
+                MemberExpr member => member.MemberDecl,
+                _ => null,
+            };
+
+            if ((referenced is FieldDecl field && IsUnsafe(field)) ||
+                (referenced is FunctionDecl function && IsUnsafe(function)))
+            {
+                return true;
+            }
+        }
+
+        foreach (var child in stmt.Children)
+        {
+            if (child is not null && RequiresUnsafeBody(child))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1307:SpecifyStringComparison", Justification = "The single-character overload uses ordinal comparison.")]

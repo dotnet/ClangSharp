@@ -2,7 +2,7 @@
 <bindings>
   <namespace name="ClangSharp.Test">
     <struct name="MyUnion" access="public" layout="Explicit">
-      <field name="value" access="public" offset="0">
+      <field name="value" access="public" unsafe="true" offset="0">
         <type>float</type>
       </field>
     </struct>
@@ -40,7 +40,7 @@
           <code>return ref Anonymous.Anonymous1.Anonymous.value;</code>
         </get>
       </field>
-      <field name="value2" access="public">
+      <field name="value2" access="public" unsafe="true">
         <type>ref float</type>
         <get>
           <code>return ref Anonymous.Anonymous2.value2;</code>
@@ -105,7 +105,7 @@
           </struct>
         </struct>
         <struct name="_Anonymous2_e__Union" access="public" layout="Explicit">
-          <field name="value2" access="public" offset="0">
+          <field name="value2" access="public" unsafe="true" offset="0">
             <type>float</type>
           </field>
         </struct>

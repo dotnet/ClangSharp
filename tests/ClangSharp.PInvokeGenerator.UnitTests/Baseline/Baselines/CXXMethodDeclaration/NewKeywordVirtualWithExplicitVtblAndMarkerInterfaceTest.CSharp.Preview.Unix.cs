@@ -2,32 +2,41 @@ using System.Runtime.CompilerServices;
 
 namespace ClangSharp.Test
 {
-    public unsafe partial struct MyStruct : MyStruct.Interface
+    public partial struct MyStruct : MyStruct.Interface
     {
         public Vtbl<MyStruct>* lpVtbl;
 
-        public int GetType(int obj)
+        public unsafe int GetType(int obj)
         {
-            return lpVtbl->GetType((MyStruct*)Unsafe.AsPointer(ref this), obj);
+            unsafe
+            {
+                return lpVtbl->GetType((MyStruct*)Unsafe.AsPointer(ref this), obj);
+            }
         }
 
-        public new int GetType()
+        public new unsafe int GetType()
         {
-            return lpVtbl->GetType1((MyStruct*)Unsafe.AsPointer(ref this));
+            unsafe
+            {
+                return lpVtbl->GetType1((MyStruct*)Unsafe.AsPointer(ref this));
+            }
         }
 
-        public int GetType(int objA, int objB)
+        public unsafe int GetType(int objA, int objB)
         {
-            return lpVtbl->GetType2((MyStruct*)Unsafe.AsPointer(ref this), objA, objB);
+            unsafe
+            {
+                return lpVtbl->GetType2((MyStruct*)Unsafe.AsPointer(ref this), objA, objB);
+            }
         }
 
         public interface Interface
         {
-            int GetType(int obj);
+            unsafe int GetType(int obj);
 
-            int GetType();
+            unsafe int GetType();
 
-            int GetType(int objA, int objB);
+            unsafe int GetType(int objA, int objB);
         }
 
         public partial struct Vtbl<TSelf>

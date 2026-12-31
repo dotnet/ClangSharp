@@ -14,42 +14,51 @@ namespace ClangSharp.Test
     public partial struct MyUnion
     {
         [FieldOffset(0)]
-        public short r;
+        public unsafe short r;
 
         [FieldOffset(0)]
-        public short g;
+        public unsafe short g;
 
         [FieldOffset(0)]
-        public short b;
+        public unsafe short b;
 
         [FieldOffset(0)]
         [NativeTypeName("__AnonymousRecord_ClangUnsavedFile_L11_C5")]
-        public _Anonymous_e__Union Anonymous;
+        public unsafe _Anonymous_e__Union Anonymous;
 
         [UnscopedRef]
-        public ref short a
+        public unsafe ref short a
         {
             get
             {
-                return ref Anonymous.a;
+                unsafe
+                {
+                    return ref Anonymous.a;
+                }
             }
         }
 
         [UnscopedRef]
-        public ref MyStruct s
+        public unsafe ref MyStruct s
         {
             get
             {
-                return ref Anonymous.s;
+                unsafe
+                {
+                    return ref Anonymous.s;
+                }
             }
         }
 
         [UnscopedRef]
-        public Span<short> buffer
+        public unsafe Span<short> buffer
         {
             get
             {
-                return Anonymous.buffer;
+                unsafe
+                {
+                    return Anonymous.buffer;
+                }
             }
         }
 
@@ -57,14 +66,14 @@ namespace ClangSharp.Test
         public partial struct _Anonymous_e__Union
         {
             [FieldOffset(0)]
-            public short a;
+            public unsafe short a;
 
             [FieldOffset(0)]
-            public MyStruct s;
+            public unsafe MyStruct s;
 
             [FieldOffset(0)]
             [NativeTypeName("short[4]")]
-            public _buffer_e__FixedBuffer buffer;
+            public unsafe _buffer_e__FixedBuffer buffer;
 
             [InlineArray(4)]
             public partial struct _buffer_e__FixedBuffer

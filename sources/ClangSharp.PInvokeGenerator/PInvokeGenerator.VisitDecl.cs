@@ -562,6 +562,7 @@ public partial class PInvokeGenerator
             EscapedName = escapedName,
             ParentName = GetRemappedCursorName(parent),
             Offset = offset,
+            UnsafeModifier = GetFieldModifier(fieldDecl),
             NeedsNewKeyword = NeedsNewKeyword(name),
             Location = fieldDecl.Location,
             WriteCustomAttrs = static context => {
@@ -719,7 +720,11 @@ public partial class PInvokeGenerator
             IsStatic = isDllImport || (cxxMethodDecl is null) || cxxMethodDecl.IsStatic,
             NeedsNewKeyword = NeedsNewKeyword(escapedName, functionDecl.Parameters),
             IsReadOnly = IsReadonly(cxxMethodDecl),
-            IsUnsafe = IsUnsafe(functionDecl),
+            UnsafeModifier = !_config.GenerateUnsafeEvolution
+                ? (IsUnsafe(functionDecl) ? PInvokeGeneratorUnsafeModifier.Unsafe : PInvokeGeneratorUnsafeModifier.None)
+                : !isManualImport && !isVirtual
+                    ? GetModifier(functionDecl, defaultModifier: isDllImport ? PInvokeGeneratorUnsafeModifier.Unsafe : PInvokeGeneratorUnsafeModifier.None)
+                    : PInvokeGeneratorUnsafeModifier.None,
             IsCtxCxxRecord = cxxRecordDecl is not null,
             IsCxxRecordCtxUnsafe = cxxRecordDecl is not null && IsUnsafe(cxxRecordDecl),
             NeedsReturnFixup = needsReturnFixup,
@@ -807,7 +812,8 @@ public partial class PInvokeGenerator
 
         if ((body is not null) && !isVirtual)
         {
-            _outputBuilder.BeginBody();
+            var requiresUnsafeBody = _config.GenerateUnsafeEvolution && RequiresUnsafeBody(body);
+            _outputBuilder.BeginBody(requiresUnsafe: requiresUnsafeBody);
 
             if ((_cxxRecordDeclContext is not null) && (cxxRecordDecl is not null) && (_cxxRecordDeclContext != cxxRecordDecl) && HasField(cxxRecordDecl))
             {
@@ -914,7 +920,7 @@ public partial class PInvokeGenerator
                 }
             }
 
-            _outputBuilder.EndBody();
+            _outputBuilder.EndBody(requiresUnsafe: requiresUnsafeBody);
         }
 
         _outputBuilder.EndFunctionOrDelegate(in desc);
@@ -1072,6 +1078,7 @@ public partial class PInvokeGenerator
             NeedsUnscopedRef = !_config.GenerateCompatibleCode && !fieldDecl.IsBitField,
             Location = fieldDecl.Location,
             HasBody = true,
+            UnsafeModifier = GetFieldModifier(fieldDecl),
             WriteCustomAttrs = static context => {
                 (var fieldDecl, var generator) = ((FieldDecl, PInvokeGenerator))context;
 
@@ -1137,8 +1144,12 @@ public partial class PInvokeGenerator
 
         var isIndirectPointerField = IsTypePointerOrReference(indirectFieldDecl, type) && !typeName.Equals("IntPtr", StringComparison.Ordinal) && !typeName.Equals("UIntPtr", StringComparison.Ordinal);
 
-        _outputBuilder.BeginBody();
-        _outputBuilder.BeginGetter(_config.GenerateAggressiveInlining, isReadOnly: fieldDecl.IsBitField && !Config.GenerateCompatibleCode);
+        var requiresUnsafeAccessor = _config.GenerateUnsafeEvolution && (isIndirectPointerField ||
+            (isFixedSizedBuffer && isSupportedFixedSizedBufferType) || GetFieldModifier(fieldDecl) == PInvokeGeneratorUnsafeModifier.Unsafe ||
+            (_config.GenerateCompatibleCode && !fieldDecl.IsBitField));
+
+        _outputBuilder.BeginBody(isPropertyBody: true);
+        _outputBuilder.BeginGetter(_config.GenerateAggressiveInlining, isReadOnly: fieldDecl.IsBitField && !Config.GenerateCompatibleCode, requiresUnsafe: requiresUnsafeAccessor);
         var code = _outputBuilder.BeginCSharpCode();
 
         if (fieldDecl.IsBitField)
@@ -1151,9 +1162,9 @@ public partial class PInvokeGenerator
             code.WriteNewline();
             _outputBuilder.EndCSharpCode(code);
 
-            _outputBuilder.EndGetter();
+            _outputBuilder.EndGetter(requiresUnsafeAccessor);
 
-            _outputBuilder.BeginSetter(_config.GenerateAggressiveInlining);
+            _outputBuilder.BeginSetter(_config.GenerateAggressiveInlining, requiresUnsafeAccessor);
 
             code = _outputBuilder.BeginCSharpCode();
             code.WriteIndented(contextName);
@@ -1164,7 +1175,7 @@ public partial class PInvokeGenerator
             code.WriteNewline();
             _outputBuilder.EndCSharpCode(code);
 
-            _outputBuilder.EndSetter();
+            _outputBuilder.EndSetter(requiresUnsafeAccessor);
         }
         else if (generateCompatibleCode)
         {
@@ -1187,7 +1198,7 @@ public partial class PInvokeGenerator
             code.WriteBlockEnd();
             _outputBuilder.EndCSharpCode(code);
 
-            _outputBuilder.EndGetter();
+            _outputBuilder.EndGetter(requiresUnsafeAccessor);
         }
         else
         {
@@ -1272,10 +1283,10 @@ public partial class PInvokeGenerator
             code.WriteNewline();
             _outputBuilder.EndCSharpCode(code);
 
-            _outputBuilder.EndGetter();
+            _outputBuilder.EndGetter(requiresUnsafeAccessor);
         }
 
-        _outputBuilder.EndBody();
+        _outputBuilder.EndBody(isPropertyBody: true);
         _outputBuilder.EndField(in desc);
         _outputBuilder.WriteDivider();
     }
@@ -1599,7 +1610,7 @@ public partial class PInvokeGenerator
                     CallingConvention = callingConventionName,
                     EscapedName = escapedName,
                     IsVirtual = true, // such that it outputs as a delegate
-                    IsUnsafe = IsUnsafe(typedefDecl, functionProtoType),
+                    UnsafeModifier = IsUnsafe(typedefDecl, functionProtoType) ? PInvokeGeneratorUnsafeModifier.Unsafe : PInvokeGeneratorUnsafeModifier.None,
                     NativeTypeName = nativeTypeName,
                     ReturnType = returnTypeName,
                     Location = typedefDecl.Location,

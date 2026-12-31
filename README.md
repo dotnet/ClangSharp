@@ -233,6 +233,7 @@ Options:
   -wl, --with-length <with-length>                                  A length to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence. []
   -wlb, --with-library-path <with-library-path>                     A library path to be used for the given declaration during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence. []
   -wmi, --with-manual-import <with-manual-import>                   A remapped function name to be treated as a manual import during binding generation. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence. []
+  --with-modifier <with-modifier>                                   A declaration name and modifier ('name=safe' or 'name=unsafe'). Supports wildcards; exact matches take precedence. []
   -wn, --with-namespace <with-namespace>                            A namespace to be used for the given remapped declaration name during binding generation. Supports a trailing `*` wildcard for prefix matching; an exact match takes precedence. []
   -wp, --with-packing <with-packing>                                Overrides the StructLayoutAttribute.Pack property for the given type. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence. []
   -wro, --with-readonly <with-readonly>                             Add the readonly modifier to a given instance method. Supports `*` (any run) and `?` (single character) wildcards; exact matches take precedence. []
@@ -303,6 +304,7 @@ Options:
   extern-variables                            Top-level extern/extern const global variables should be surfaced as settable pointer fields on a <Class>ManualImports struct for the consumer to resolve (like --with-manual-import). Opt-in; pointer and primitive types only.
   file-scoped-namespaces                      Namespaces should be scoped to the file to reduce nesting.
   fixed-buffer-indexer-overloads              Fixed sized buffer helper types should generate additional uint, nint, and nuint indexer overloads.
+  unsafe-evolution                            Use updated C# memory safety rules for latest or preview codegen. On by default for preview; use =false to opt out.
   fnptr-codegen                               Generated bindings for latest or preview codegen should use function pointers. On by default; use =false to opt out.
   funcs-with-body                             Bindings for functions with bodies should be generated. On by default; use =false to opt out.
   generated-code=<mode>                       Controls the emission of the GeneratedCode attribute. 'assembly' (default) emits a single '[assembly: GeneratedCode]' when helper types are generated; 'type' instead annotates each generated top-level type; 'none' emits neither.
@@ -360,6 +362,14 @@ Options:
   -c dont-use-using-statics-for-guid-members  Use --generate using-statics-for-guid-members=false.
   -c strip-enum-member-type-name              Use --generate enum-member-type-name=false.
 ```
+
+### C# memory safety rules
+
+Use `--generate unsafe-evolution` with `--config codegen=latest` to generate annotations for the updated C# memory safety rules. Preview codegen enables them by default. Use `--generate unsafe-evolution=false` to opt out.
+
+P/Invoke declarations and fields in explicit or packed layouts default to `unsafe`. Override individual declarations with `--with-modifier "GetVersion=safe"` or `--with-modifier "MyUnion.field=unsafe"`. A union name applies to its fields, and a field-specific setting takes precedence. Names support the existing wildcard syntax. The binding author is responsible for verifying any `safe` assertion.
+
+The generated code requires a compiler supporting the updated rules. While the feature is in preview, set `LangVersion` to `preview`, enable `AllowUnsafeBlocks`, and add `updated-memory-safety-rules` to the project's `Features` property. See the [C# compiler options](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-options/language) for current activation requirements.
 
 ### Using as a Library
 
